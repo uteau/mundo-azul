@@ -57,12 +57,14 @@ impl GuardiaCierre {
 }
 
 /// El respaldo que corre al cerrar: [`marcar_inicio`] y luego
-/// [`ejecutar`], que reemplaza la marca por el resultado real.
+/// [`ejecutar`], que reemplaza la marca por el resultado real. Si la marca no
+/// se puede escribir, se respalda igual: la marca solo sirve si el tiempo
+/// límite corta el respaldo.
 pub fn respaldar_al_cerrar(
     conn: &Connection,
     ahora: NaiveDateTime,
 ) -> AppResult<ResultadoRespaldo> {
-    marcar_inicio(conn, ahora)?;
+    let _ = marcar_inicio(conn, ahora);
     ejecutar(conn, ahora)
 }
 

@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from "react-router-dom";
 import { secciones } from "./secciones";
 import { BackupStatus } from "./features/respaldo/BackupStatus";
+import { ClosingOverlay } from "./features/respaldo/ClosingOverlay";
 
 /** Marco de la app: barra lateral con las secciones y el contenido a la derecha. */
 export function Layout() {
@@ -29,6 +30,7 @@ export function Layout() {
       <main className="flex-1 overflow-y-auto p-8">
         <Outlet />
       </main>
+      <ClosingOverlay />
     </div>
   );
 }

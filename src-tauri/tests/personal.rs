@@ -172,7 +172,7 @@ fn la_marca_de_dueno_no_cambia_en_un_guia_con_asignaciones_o_bonos() {
     assert_eq!(err.campo(), Some("es_dueno"));
 
     let dora = crear(&conn, "Dora", Rol::Guia);
-    comun::registrar_bono_sql(&conn, dora, "2026-03-02");
+    comun::registrar_bono(&conn, dora, "2026-03-02");
     let err = marcar_dueno(&conn, dora, "Dora", true).unwrap_err();
     assert_eq!(err.campo(), Some("es_dueno"));
 
@@ -252,10 +252,10 @@ fn un_guia_no_tiene_sueldo() {
 
 #[test]
 fn una_persona_desactivada_no_se_ofrece_pero_conserva_su_historia() {
-    let conn = comun::base();
+    let mut conn = comun::base();
     let beto = crear(&conn, "Beto", Rol::Trabajador);
     personal::sueldo_guardar(&conn, beto, vigencia("2026-01-01", 30_000)).unwrap();
-    comun::registrar_dia_trabajado_sql(&conn, beto, "2026-03-01");
+    comun::registrar_dia_trabajado(&mut conn, beto, "2026-03-01");
 
     personal::personal_set_activo(&conn, beto, false).unwrap();
 
@@ -307,9 +307,10 @@ fn una_persona_con_registros_no_se_elimina() {
     let ana = crear(&conn, "Ana", Rol::Guia);
     comun::asignar_servicio_nuevo(&mut conn, ana, "2026-03-01");
     let beto = crear(&conn, "Beto", Rol::Trabajador);
-    comun::registrar_dia_trabajado_sql(&conn, beto, "2026-03-01");
+    personal::sueldo_guardar(&conn, beto, vigencia("2026-01-01", 30_000)).unwrap();
+    comun::registrar_dia_trabajado(&mut conn, beto, "2026-03-01");
     let carla = crear(&conn, "Carla", Rol::Trabajador);
-    comun::registrar_bono_sql(&conn, carla, "2026-03-01");
+    comun::registrar_bono(&conn, carla, "2026-03-01");
 
     for id in [ana, beto, carla] {
         assert_eq!(

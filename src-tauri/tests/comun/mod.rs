@@ -146,23 +146,35 @@ pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &st
     .unwrap()
 }
 
-// Registros de una persona dada (ticket 03), con SQL directo y temporales:
-// reemplázalos por las funciones de bonos y días trabajados (08) cuando existan.
+// Bonos y días trabajados a través del servicio de personal (ticket 08).
 
 /// Un bono de 5.000 a `personal_id` en `fecha` (ISO).
-pub fn registrar_bono_sql(conn: &Connection, personal_id: i64, fecha: &str) {
-    conn.execute(
-        "INSERT INTO bono (personal_id, fecha, monto) VALUES (?1, ?2, 5000)",
-        rusqlite::params![personal_id, fecha],
+pub fn registrar_bono(conn: &Connection, personal_id: i64, fecha: &str) -> i64 {
+    use mundoazul_lib::services::personal::{self, BonoInput};
+    personal::bono_guardar(
+        conn,
+        BonoInput {
+            id: None,
+            personal_id,
+            fecha: f(fecha),
+            monto: 5000,
+            nota: None,
+        },
+        hoy(),
     )
-    .unwrap();
+    .unwrap()
 }
 
-/// Un día trabajado de 30.000 de `personal_id` en `fecha` (ISO).
-pub fn registrar_dia_trabajado_sql(conn: &Connection, personal_id: i64, fecha: &str) {
-    conn.execute(
-        "INSERT INTO dia_trabajado (personal_id, fecha, monto) VALUES (?1, ?2, 30000)",
-        rusqlite::params![personal_id, fecha],
+/// Un día trabajado de `personal_id` en `fecha` (ISO) por su sueldo vigente,
+/// que el trabajador debe tener.
+pub fn registrar_dia_trabajado(conn: &mut Connection, personal_id: i64, fecha: &str) -> i64 {
+    use mundoazul_lib::services::personal::{self, DiaTrabajadoInput};
+    let monto = personal::sueldo_vigente(conn, personal_id, f(fecha)).unwrap();
+    personal::dias_trabajados_registrar(
+        conn,
+        f(fecha),
+        &[DiaTrabajadoInput { personal_id, monto }],
+        hoy(),
     )
-    .unwrap();
+    .unwrap()[0]
 }

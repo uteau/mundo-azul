@@ -6,6 +6,7 @@ use chrono::NaiveDate;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
+use crate::domain::fecha;
 use crate::domain::vigencia::{Vigencia, VigenciaInput};
 use crate::error::{AppError, AppResult};
 use crate::services::vigencias::{self, TipoVigencia};
@@ -250,17 +251,19 @@ struct Fila {
     nombre: String,
     rol: Rol,
     es_dueno: bool,
+    activo: bool,
 }
 
 fn leer(conn: &Connection, id: i64) -> AppResult<Fila> {
     conn.query_row(
-        "SELECT nombre, rol, es_dueno FROM personal WHERE id = ?1",
+        "SELECT nombre, rol, es_dueno, activo FROM personal WHERE id = ?1",
         [id],
         |r| {
             Ok(Fila {
                 nombre: r.get(0)?,
                 rol: Rol::desde_sql(&r.get::<_, String>(1)?),
                 es_dueno: r.get(2)?,
+                activo: r.get(3)?,
             })
         },
     )
@@ -279,4 +282,296 @@ fn tiene_asignaciones_o_bonos(conn: &Connection, id: i64) -> AppResult<bool> {
 
 fn persona_no_existe() -> AppError {
     AppError::no_encontrado("La persona ya no existe.")
+}
+
+// Días trabajados (RF-08, RN-28, RN-29): un trabajador, una fecha, un monto.
+
+/// Un día trabajado guardado.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct DiaTrabajado {
+    pub id: i64,
+    pub personal_id: i64,
+    pub personal_nombre: String,
+    pub fecha: NaiveDate,
+    pub monto: i64,
+}
+
+/// Un trabajador marcado en el día, con el monto (propuesto o editado).
+#[derive(Debug, Clone, Deserialize)]
+pub struct DiaTrabajadoInput {
+    pub personal_id: i64,
+    pub monto: i64,
+}
+
+/// Registra los días trabajados de `fecha` en una transacción. Devuelve sus ids.
+pub fn dias_trabajados_registrar(
+    conn: &mut Connection,
+    fecha: NaiveDate,
+    entradas: &[DiaTrabajadoInput],
+    hoy: NaiveDate,
+) -> AppResult<Vec<i64>> {
+    fecha::no_futura("fecha", fecha, hoy)?;
+    let tx = conn.transaction()?;
+    let mut ids = Vec::with_capacity(entradas.len());
+    for (i, e) in entradas.iter().enumerate() {
+        let persona = leer(&tx, e.personal_id)?;
+        if persona.rol != Rol::Trabajador {
+            return Err(AppError::validacion(
+                "personal_id",
+                format!(
+                    "«{}» es guía: solo los trabajadores tienen días trabajados.",
+                    persona.nombre
+                ),
+            ));
+        }
+        if !persona.activo {
+            return Err(AppError::validacion(
+                "personal_id",
+                format!(
+                    "«{}» está desactivado y no se le pueden registrar días nuevos.",
+                    persona.nombre
+                ),
+            ));
+        }
+        monto_no_negativo(e.monto)?;
+        let repetido = entradas[..i].iter().any(|o| o.personal_id == e.personal_id);
+        let ya_registrado: bool = tx.query_row(
+            "SELECT EXISTS (SELECT 1 FROM dia_trabajado WHERE personal_id = ?1 AND fecha = ?2)",
+            params![e.personal_id, fecha],
+            |r| r.get(0),
+        )?;
+        if repetido || ya_registrado {
+            return Err(AppError::validacion(
+                "personal_id",
+                format!(
+                    "«{}» ya tiene un día trabajado el {}; edita ese registro en vez de agregar otro.",
+                    persona.nombre,
+                    fecha.format("%d-%m-%Y")
+                ),
+            ));
+        }
+        // RN-25: sin sueldo vigente no hay día trabajado, aunque se edite el monto.
+        sueldo_vigente(&tx, e.personal_id, fecha)?;
+        tx.execute(
+            "INSERT INTO dia_trabajado (personal_id, fecha, monto) VALUES (?1, ?2, ?3)",
+            params![e.personal_id, fecha, e.monto],
+        )?;
+        ids.push(tx.last_insert_rowid());
+    }
+    tx.commit()?;
+    Ok(ids)
+}
+
+/// Corrige el monto de un día trabajado (la persona y la fecha no cambian:
+/// para eso se elimina y se vuelve a marcar).
+pub fn dia_trabajado_actualizar(conn: &Connection, id: i64, monto: i64) -> AppResult<()> {
+    monto_no_negativo(monto)?;
+    let cambiadas = conn.execute(
+        "UPDATE dia_trabajado SET monto = ?1 WHERE id = ?2",
+        params![monto, id],
+    )?;
+    if cambiadas == 0 {
+        return Err(dia_trabajado_no_existe());
+    }
+    Ok(())
+}
+
+pub fn dia_trabajado_eliminar(conn: &Connection, id: i64) -> AppResult<()> {
+    if conn.execute("DELETE FROM dia_trabajado WHERE id = ?1", [id])? == 0 {
+        return Err(dia_trabajado_no_existe());
+    }
+    Ok(())
+}
+
+fn dia_trabajado_no_existe() -> AppError {
+    AppError::no_encontrado("El día trabajado ya no existe.")
+}
+
+/// Días trabajados entre `desde` y `hasta` (inclusive), por fecha y nombre.
+pub fn dias_trabajados_listar(
+    conn: &Connection,
+    desde: NaiveDate,
+    hasta: NaiveDate,
+    personal_id: Option<i64>,
+) -> AppResult<Vec<DiaTrabajado>> {
+    let mut stmt = conn.prepare(
+        "SELECT d.id, d.personal_id, p.nombre, d.fecha, d.monto
+         FROM dia_trabajado d JOIN personal p ON p.id = d.personal_id
+         WHERE d.fecha BETWEEN ?1 AND ?2 AND (?3 IS NULL OR d.personal_id = ?3)
+         ORDER BY d.fecha, p.nombre COLLATE NOCASE",
+    )?;
+    let filas = stmt
+        .query_map(params![desde, hasta, personal_id], |r| {
+            Ok(DiaTrabajado {
+                id: r.get(0)?,
+                personal_id: r.get(1)?,
+                personal_nombre: r.get(2)?,
+                fecha: r.get(3)?,
+                monto: r.get(4)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(filas)
+}
+
+/// Un trabajador que se ofrece para marcar en el día, con su sueldo vigente a
+/// esa fecha como monto propuesto (`None` si no tiene uno definido).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct TrabajadorDelDia {
+    pub personal_id: i64,
+    pub nombre: String,
+    pub monto_propuesto: Option<i64>,
+}
+
+/// Trabajadores activos (RN-44) con el sueldo vigente a `fecha` (RN-25).
+pub fn trabajadores_del_dia(
+    conn: &Connection,
+    fecha: NaiveDate,
+) -> AppResult<Vec<TrabajadorDelDia>> {
+    Ok(personal_listar(conn, Some(Rol::Trabajador), false, fecha)?
+        .into_iter()
+        .map(|p| TrabajadorDelDia {
+            personal_id: p.id,
+            nombre: p.nombre,
+            monto_propuesto: p.sueldo_hoy,
+        })
+        .collect())
+}
+
+fn monto_no_negativo(monto: i64) -> AppResult<()> {
+    if monto < 0 {
+        return Err(AppError::validacion(
+            "monto",
+            "El monto del día trabajado no puede ser negativo.",
+        ));
+    }
+    Ok(())
+}
+
+// Bonos (RF-09, RN-27, RN-30): manuales, por persona y día.
+
+/// Un bono guardado.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Bono {
+    pub id: i64,
+    pub personal_id: i64,
+    pub personal_nombre: String,
+    pub rol: Rol,
+    pub fecha: NaiveDate,
+    pub monto: i64,
+    pub nota: Option<String>,
+}
+
+/// Crear (`id: None`) o editar un bono.
+#[derive(Debug, Clone, Deserialize)]
+pub struct BonoInput {
+    pub id: Option<i64>,
+    pub personal_id: i64,
+    pub fecha: NaiveDate,
+    pub monto: i64,
+    pub nota: Option<String>,
+}
+
+/// Crea o edita un bono. Se imputa a su `fecha`, no al día en que se ingresa.
+///
+/// RN-27: el dueño no recibe bonos. RN-44: una persona desactivada no recibe
+/// bonos nuevos, pero los que ya tiene se pueden corregir.
+pub fn bono_guardar(conn: &Connection, input: BonoInput, hoy: NaiveDate) -> AppResult<i64> {
+    fecha::no_futura("fecha", input.fecha, hoy)?;
+    let persona = leer(conn, input.personal_id)?;
+    if persona.es_dueno {
+        return Err(AppError::validacion(
+            "personal_id",
+            format!("«{}» es el dueño y no recibe bonos.", persona.nombre),
+        ));
+    }
+    if !persona.activo {
+        let persona_previa: Option<i64> = match input.id {
+            Some(id) => conn
+                .query_row("SELECT personal_id FROM bono WHERE id = ?1", [id], |r| {
+                    r.get(0)
+                })
+                .optional()?,
+            None => None,
+        };
+        if persona_previa != Some(input.personal_id) {
+            return Err(AppError::validacion(
+                "personal_id",
+                format!(
+                    "«{}» está desactivado y no se le pueden dar bonos nuevos.",
+                    persona.nombre
+                ),
+            ));
+        }
+    }
+    if input.monto <= 0 {
+        return Err(AppError::validacion(
+            "monto",
+            "El monto del bono debe ser mayor que cero.",
+        ));
+    }
+    let nota = input
+        .nota
+        .as_deref()
+        .map(str::trim)
+        .filter(|n| !n.is_empty());
+    match input.id {
+        None => {
+            conn.execute(
+                "INSERT INTO bono (personal_id, fecha, monto, nota) VALUES (?1, ?2, ?3, ?4)",
+                params![input.personal_id, input.fecha, input.monto, nota],
+            )?;
+            Ok(conn.last_insert_rowid())
+        }
+        Some(id) => {
+            let cambiadas = conn.execute(
+                "UPDATE bono SET personal_id = ?1, fecha = ?2, monto = ?3, nota = ?4 WHERE id = ?5",
+                params![input.personal_id, input.fecha, input.monto, nota, id],
+            )?;
+            if cambiadas == 0 {
+                return Err(bono_no_existe());
+            }
+            Ok(id)
+        }
+    }
+}
+
+/// Bonos entre `desde` y `hasta` (inclusive), por fecha y nombre.
+pub fn bonos_listar(
+    conn: &Connection,
+    desde: NaiveDate,
+    hasta: NaiveDate,
+    personal_id: Option<i64>,
+) -> AppResult<Vec<Bono>> {
+    let mut stmt = conn.prepare(
+        "SELECT b.id, b.personal_id, p.nombre, p.rol, b.fecha, b.monto, b.nota
+         FROM bono b JOIN personal p ON p.id = b.personal_id
+         WHERE b.fecha BETWEEN ?1 AND ?2 AND (?3 IS NULL OR b.personal_id = ?3)
+         ORDER BY b.fecha, p.nombre COLLATE NOCASE, b.id",
+    )?;
+    let filas = stmt
+        .query_map(params![desde, hasta, personal_id], |r| {
+            Ok(Bono {
+                id: r.get(0)?,
+                personal_id: r.get(1)?,
+                personal_nombre: r.get(2)?,
+                rol: Rol::desde_sql(&r.get::<_, String>(3)?),
+                fecha: r.get(4)?,
+                monto: r.get(5)?,
+                nota: r.get(6)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(filas)
+}
+
+pub fn bono_eliminar(conn: &Connection, id: i64) -> AppResult<()> {
+    if conn.execute("DELETE FROM bono WHERE id = ?1", [id])? == 0 {
+        return Err(bono_no_existe());
+    }
+    Ok(())
+}
+
+fn bono_no_existe() -> AppError {
+    AppError::no_encontrado("El bono ya no existe.")
 }

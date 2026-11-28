@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::fecha;
 use crate::error::{AppError, AppResult};
+use crate::services::personal::{self, Bono, DiaTrabajado, TrabajadorDelDia};
 use crate::services::servicios;
 use crate::services::ventas::{self, FiltrosVentas, Venta};
 
@@ -60,6 +61,10 @@ pub struct Dia {
     pub asignaciones: Vec<Asignacion>,
     /// Un renglón por servicio con ventas o asignaciones en el día.
     pub cuadre: Vec<CuadreServicio>,
+    pub dias_trabajados: Vec<DiaTrabajado>,
+    /// Trabajadores activos para marcar, con el sueldo vigente a la fecha.
+    pub trabajadores: Vec<TrabajadorDelDia>,
+    pub bonos: Vec<Bono>,
 }
 
 /// Ventas, asignaciones y cuadre de `fecha`.
@@ -77,6 +82,9 @@ pub fn dia_obtener(conn: &Connection, fecha: NaiveDate) -> AppResult<Dia> {
         ventas,
         asignaciones: leer_asignaciones(conn, fecha)?,
         cuadre: cuadre(conn, fecha)?,
+        dias_trabajados: personal::dias_trabajados_listar(conn, fecha, fecha, None)?,
+        trabajadores: personal::trabajadores_del_dia(conn, fecha)?,
+        bonos: personal::bonos_listar(conn, fecha, fecha, None)?,
     })
 }
 

@@ -56,6 +56,13 @@ pub fn run() {
             commands::personal::sueldos_listar,
             commands::personal::sueldo_guardar,
             commands::personal::sueldo_eliminar,
+            commands::personal::dias_trabajados_listar,
+            commands::personal::dias_trabajados_registrar,
+            commands::personal::dia_trabajado_actualizar,
+            commands::personal::dia_trabajado_eliminar,
+            commands::personal::bonos_listar,
+            commands::personal::bono_guardar,
+            commands::personal::bono_eliminar,
             // ventas
             commands::ventas::ventas_listar,
             commands::ventas::venta_obtener,

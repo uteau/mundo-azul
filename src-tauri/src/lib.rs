@@ -24,6 +24,8 @@ const ARCHIVO_BASE: &str = "mundoazul.sqlite";
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .manage(backup::cierre::GuardiaCierre::default())
+        .on_window_event(commands::respaldo::al_evento_de_ventana)
         .setup(|app| {
             // La base vive en la carpeta de datos de la aplicación, nunca en la
             // carpeta de respaldo (RNF-08).
@@ -58,6 +60,12 @@ pub fn run() {
             // dia
             // costos
             commands::costos::categorias_costo_listar,
+            commands::costos::categoria_costo_guardar,
+            commands::costos::categoria_costo_set_activa,
+            commands::costos::categoria_costo_eliminar,
+            commands::costos::costos_listar,
+            commands::costos::costo_guardar,
+            commands::costos::costo_eliminar,
             // otros_ingresos
             // reportes
             // respaldo

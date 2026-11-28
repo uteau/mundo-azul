@@ -48,6 +48,11 @@ pub fn run() {
             commands::servicios::comision_eliminar,
             // personal
             // ventas
+            commands::ventas::ventas_listar,
+            commands::ventas::venta_obtener,
+            commands::ventas::venta_calcular,
+            commands::ventas::venta_guardar,
+            commands::ventas::venta_eliminar,
             // dia
             // costos
             commands::costos::categorias_costo_listar,

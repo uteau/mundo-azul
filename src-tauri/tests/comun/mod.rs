@@ -23,22 +23,8 @@ pub fn hoy() -> NaiveDate {
     f("2026-03-15")
 }
 
-// Registros que referencian un servicio, con SQL directo porque los servicios
-// de ventas (ticket 04) y del día (ticket 07) aún no existen. Cuando existan,
-// reemplázalos por llamadas a esas funciones.
-
-/// Una venta con un ítem de una persona del servicio, en `fecha` (ISO).
-pub fn registrar_venta_sql(conn: &Connection, servicio_id: i64, fecha: &str) {
-    conn.execute("INSERT INTO venta (fecha) VALUES (?1)", [fecha])
-        .unwrap();
-    let venta = conn.last_insert_rowid();
-    conn.execute(
-        "INSERT INTO venta_item (venta_id, servicio_id, cantidad, precio_unitario)
-         VALUES (?1, ?2, 1, 40000)",
-        [venta, servicio_id],
-    )
-    .unwrap();
-}
+// Asignación con SQL directo porque el servicio del día (ticket 07) aún no
+// existe. Cuando exista, reemplázala por una llamada a esa función.
 
 /// Una asignación de una persona del servicio a un guía nuevo, en `fecha` (ISO).
 pub fn registrar_asignacion_sql(conn: &Connection, servicio_id: i64, fecha: &str) {
@@ -54,4 +40,54 @@ pub fn registrar_asignacion_sql(conn: &Connection, servicio_id: i64, fecha: &str
         rusqlite::params![fecha, guia, servicio_id],
     )
     .unwrap();
+}
+
+// Escenarios de catálogo y ventas.
+
+/// Un servicio con un precio vigente desde `desde` (ISO).
+pub fn servicio_con_precio(conn: &Connection, nombre: &str, desde: &str, precio: i64) -> i64 {
+    let id = mundoazul_lib::services::servicios::servicio_guardar(
+        conn,
+        mundoazul_lib::services::servicios::ServicioInput {
+            id: None,
+            nombre: nombre.into(),
+        },
+    )
+    .unwrap();
+    agregar_precio(conn, id, desde, precio);
+    id
+}
+
+/// Agrega una vigencia de precio al servicio; devuelve su id.
+pub fn agregar_precio(conn: &Connection, servicio_id: i64, desde: &str, precio: i64) -> i64 {
+    mundoazul_lib::services::servicios::precio_guardar(
+        conn,
+        servicio_id,
+        mundoazul_lib::domain::vigencia::VigenciaInput {
+            id: None,
+            vigente_desde: f(desde),
+            valor: precio,
+        },
+    )
+    .unwrap()
+}
+
+/// Una venta nueva de `cantidad` personas del servicio en `fecha` (ISO), con
+/// el precio vigente. Devuelve su id.
+pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &str) -> i64 {
+    use mundoazul_lib::services::ventas::{self, ItemInput, VentaInput};
+    ventas::venta_guardar(
+        conn,
+        VentaInput {
+            id: None,
+            fecha: f(fecha),
+            nota: None,
+            items: vec![ItemInput {
+                servicio_id,
+                cantidad,
+            }],
+        },
+        hoy(),
+    )
+    .unwrap()
 }

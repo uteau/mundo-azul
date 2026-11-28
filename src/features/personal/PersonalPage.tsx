@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
@@ -29,7 +30,14 @@ export function PersonalPage() {
 
   return (
     <>
-      <PageHeader titulo="Personal" />
+      <PageHeader titulo="Personal">
+        <Link
+          to="/personal/bonos"
+          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50"
+        >
+          Bonos
+        </Link>
+      </PageHeader>
       <div className="mb-4 flex gap-1 border-b border-slate-200" role="tablist">
         {pestanas.map((p) => (
           <button

@@ -387,17 +387,18 @@ fn dia_trabajado_no_existe() -> AppError {
     AppError::no_encontrado("El día trabajado ya no existe.")
 }
 
-/// Días trabajados entre `desde` y `hasta` (inclusive), por fecha y nombre.
+/// Días trabajados entre `desde` y `hasta` (inclusive; `None` no limita),
+/// por fecha y nombre.
 pub fn dias_trabajados_listar(
     conn: &Connection,
-    desde: NaiveDate,
-    hasta: NaiveDate,
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
     personal_id: Option<i64>,
 ) -> AppResult<Vec<DiaTrabajado>> {
     let mut stmt = conn.prepare(
         "SELECT d.id, d.personal_id, p.nombre, d.fecha, d.monto
          FROM dia_trabajado d JOIN personal p ON p.id = d.personal_id
-         WHERE d.fecha BETWEEN ?1 AND ?2 AND (?3 IS NULL OR d.personal_id = ?3)
+         WHERE (?1 IS NULL OR d.fecha >= ?1) AND (?2 IS NULL OR d.fecha <= ?2) AND (?3 IS NULL OR d.personal_id = ?3)
          ORDER BY d.fecha, p.nombre COLLATE NOCASE",
     )?;
     let filas = stmt
@@ -536,17 +537,18 @@ pub fn bono_guardar(conn: &Connection, input: BonoInput, hoy: NaiveDate) -> AppR
     }
 }
 
-/// Bonos entre `desde` y `hasta` (inclusive), por fecha y nombre.
+/// Bonos entre `desde` y `hasta` (inclusive; `None` no limita), por fecha y
+/// nombre.
 pub fn bonos_listar(
     conn: &Connection,
-    desde: NaiveDate,
-    hasta: NaiveDate,
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
     personal_id: Option<i64>,
 ) -> AppResult<Vec<Bono>> {
     let mut stmt = conn.prepare(
         "SELECT b.id, b.personal_id, p.nombre, p.rol, b.fecha, b.monto, b.nota
          FROM bono b JOIN personal p ON p.id = b.personal_id
-         WHERE b.fecha BETWEEN ?1 AND ?2 AND (?3 IS NULL OR b.personal_id = ?3)
+         WHERE (?1 IS NULL OR b.fecha >= ?1) AND (?2 IS NULL OR b.fecha <= ?2) AND (?3 IS NULL OR b.personal_id = ?3)
          ORDER BY b.fecha, p.nombre COLLATE NOCASE, b.id",
     )?;
     let filas = stmt

@@ -4,13 +4,15 @@
 
 **Blocked by:** 07
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Un trabajador tiene como máximo un día trabajado por fecha; un duplicado se rechaza.
-- [ ] El monto propuesto es el sueldo vigente a la fecha; se guarda el monto editado.
-- [ ] Sin sueldo vigente, el día trabajado se rechaza.
-- [ ] Un bono queda imputado a su fecha aunque se ingrese después; un guía puede tener bono sin asignaciones ese día.
+- [x] Un trabajador tiene como máximo un día trabajado por fecha; un duplicado se rechaza.
+- [x] El monto propuesto es el sueldo vigente a la fecha; se guarda el monto editado.
+- [x] Sin sueldo vigente, el día trabajado se rechaza.
+- [x] Un bono queda imputado a su fecha aunque se ingrese después; un guía puede tener bono sin asignaciones ese día.
 - [ ] Un bono al dueño se rechaza, y el dueño no se ofrece en el formulario de bonos.
-- [ ] Marcar o desmarcar como dueño a un guía con asignaciones o bonos se rechaza (completa el criterio de 03).
-- [ ] Un día trabajado o un bono con fecha posterior a hoy se rechaza.
+- [x] Marcar o desmarcar como dueño a un guía con asignaciones o bonos se rechaza (completa el criterio de 03).
+- [x] Un día trabajado o un bono con fecha posterior a hoy se rechaza.
 - [ ] Se pueden editar y eliminar días trabajados y bonos, con confirmación.
+
+Sin marcar: la parte de pantalla de «el dueño no se ofrece en el formulario de bonos» y la confirmación al eliminar quedan para verificación manual; el rechazo del bono al dueño y la edición/eliminación están probados en `src-tauri/tests/dias_trabajados.rs`.

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { llamar } from "../../lib/api";
 import type { FechaISO } from "../../lib/types";
+import type { Bono, DiaTrabajado, TrabajadorDelDia } from "../personal/api";
 import type { Venta } from "../ventas/api";
 
 /** Una fila del editor guía × servicio. */
@@ -38,6 +39,10 @@ export interface Dia {
   asignaciones: Asignacion[];
   /** Un renglón por servicio con ventas o asignaciones en el día. */
   cuadre: CuadreServicio[];
+  dias_trabajados: DiaTrabajado[];
+  /** Trabajadores activos para marcar, con el sueldo vigente a la fecha. */
+  trabajadores: TrabajadorDelDia[];
+  bonos: Bono[];
 }
 
 export interface DiaDescuadrado {

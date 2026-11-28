@@ -16,6 +16,7 @@ import type { Venta } from "../ventas/api";
 import { AsignacionesEditor } from "./AsignacionesEditor";
 import { useDia, useDiasDescuadrados, type Dia } from "./api";
 import { textoDescuadre } from "./CuadreServicios";
+import { TrabajadoresYBonos } from "./TrabajadoresYBonos";
 
 /** Una sección de la pantalla Día. */
 interface DefinicionSeccion {
@@ -26,6 +27,7 @@ interface DefinicionSeccion {
 const SECCIONES: DefinicionSeccion[] = [
   { titulo: "Ventas del día", Componente: VentasDelDia },
   { titulo: "Asignaciones", Componente: AsignacionesDelDia },
+  { titulo: "Trabajadores y bonos", Componente: TrabajadoresYBonos },
 ];
 
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {

@@ -82,9 +82,9 @@ pub fn dia_obtener(conn: &Connection, fecha: NaiveDate) -> AppResult<Dia> {
         ventas,
         asignaciones: leer_asignaciones(conn, fecha)?,
         cuadre: cuadre(conn, fecha)?,
-        dias_trabajados: personal::dias_trabajados_listar(conn, fecha, fecha, None)?,
+        dias_trabajados: personal::dias_trabajados_listar(conn, Some(fecha), Some(fecha), None)?,
         trabajadores: personal::trabajadores_del_dia(conn, fecha)?,
-        bonos: personal::bonos_listar(conn, fecha, fecha, None)?,
+        bonos: personal::bonos_listar(conn, Some(fecha), Some(fecha), None)?,
     })
 }
 

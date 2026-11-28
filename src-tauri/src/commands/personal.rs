@@ -57,8 +57,8 @@ pub fn sueldo_eliminar(state: State<'_, AppState>, id: i64) -> AppResult<()> {
 #[tauri::command]
 pub fn dias_trabajados_listar(
     state: State<'_, AppState>,
-    desde: NaiveDate,
-    hasta: NaiveDate,
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
     personal_id: Option<i64>,
 ) -> AppResult<Vec<DiaTrabajado>> {
     personal::dias_trabajados_listar(&*state.conn()?, desde, hasta, personal_id)
@@ -86,8 +86,8 @@ pub fn dia_trabajado_eliminar(state: State<'_, AppState>, id: i64) -> AppResult<
 #[tauri::command]
 pub fn bonos_listar(
     state: State<'_, AppState>,
-    desde: NaiveDate,
-    hasta: NaiveDate,
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
     personal_id: Option<i64>,
 ) -> AppResult<Vec<Bono>> {
     personal::bonos_listar(&*state.conn()?, desde, hasta, personal_id)

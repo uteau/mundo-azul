@@ -131,9 +131,13 @@ fn un_trabajador_tiene_a_lo_mas_un_dia_trabajado_por_fecha() {
         hoy(),
     )
     .unwrap();
-    let todos =
-        personal::dias_trabajados_listar(&conn, f("2026-03-01"), f("2026-03-31"), Some(beto))
-            .unwrap();
+    let todos = personal::dias_trabajados_listar(
+        &conn,
+        Some(f("2026-03-01")),
+        Some(f("2026-03-31")),
+        Some(beto),
+    )
+    .unwrap();
     assert_eq!(
         todos.iter().map(|d| d.fecha).collect::<Vec<_>>(),
         vec![f("2026-03-05"), f("2026-03-07")]
@@ -155,11 +159,14 @@ fn sin_sueldo_vigente_a_la_fecha_el_dia_trabajado_se_rechaza() {
     .unwrap_err();
     assert_eq!(err.code(), "validacion");
     assert_eq!(err.campo(), Some("personal_id"));
-    assert!(
-        personal::dias_trabajados_listar(&conn, f("2025-12-31"), f("2025-12-31"), None)
-            .unwrap()
-            .is_empty()
-    );
+    assert!(personal::dias_trabajados_listar(
+        &conn,
+        Some(f("2025-12-31")),
+        Some(f("2025-12-31")),
+        None
+    )
+    .unwrap()
+    .is_empty());
 
     personal::dias_trabajados_registrar(
         &mut conn,
@@ -363,7 +370,7 @@ fn el_dueno_no_recibe_bonos() {
     .unwrap_err();
     assert_eq!(err.campo(), Some("personal_id"));
     assert_eq!(
-        personal::bonos_listar(&conn, f("2026-03-01"), f("2026-03-01"), None)
+        personal::bonos_listar(&conn, Some(f("2026-03-01")), Some(f("2026-03-01")), None)
             .unwrap()
             .iter()
             .map(|b| b.personal_id)
@@ -426,7 +433,7 @@ fn el_listado_de_bonos_filtra_por_rango_y_persona_y_permite_editar_y_eliminar() 
     let beto_marzo = personal::bono_guardar(&conn, bono(beto, "2026-03-01", 6_000), hoy()).unwrap();
 
     let ids = |desde: &str, hasta: &str, persona: Option<i64>| {
-        personal::bonos_listar(&conn, f(desde), f(hasta), persona)
+        personal::bonos_listar(&conn, Some(f(desde)), Some(f(hasta)), persona)
             .unwrap()
             .into_iter()
             .map(|b| (b.id, b.monto))
@@ -453,6 +460,14 @@ fn el_listado_de_bonos_filtra_por_rango_y_persona_y_permite_editar_y_eliminar() 
     .unwrap();
     assert_eq!(ids("2026-02-01", "2026-02-28", None), vec![]);
     assert_eq!(ids("2026-03-03", "2026-03-03", None), vec![(feb, 4_500)]);
+
+    // Sin extremos, el rango no limita.
+    assert_eq!(
+        personal::bonos_listar(&conn, None, None, Some(ana))
+            .unwrap()
+            .len(),
+        2
+    );
 
     personal::bono_eliminar(&conn, ana_marzo).unwrap();
     assert_eq!(

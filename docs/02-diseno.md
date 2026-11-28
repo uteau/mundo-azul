@@ -308,9 +308,9 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 | Módulo | Comandos |
 |---|---|
 | servicios | `servicios_listar(incluir_inactivos)` (con precio y comisión vigentes hoy), `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
-| personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])`, `dia_trabajado_actualizar`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
+| personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])` (uno por trabajador y fecha; exige sueldo vigente aunque el monto se edite), `dia_trabajado_actualizar(id, monto)`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
 | ventas | `ventas_listar(filtros)`, `venta_obtener(id)`, `venta_guardar(VentaInput)` (venta + ítems en una transacción), `venta_eliminar(id)`, `venta_calcular(VentaInput)` (previsualización), `motivos_listar`, `motivo_guardar`, `motivo_set_activo`, `motivo_eliminar` |
-| dia | `dia_obtener(fecha)` → `{ fecha, ventas, asignaciones, cuadre, dias_trabajados, bonos }` (`cuadre`: un renglón por servicio con ventas o asignaciones, `{ bucearon, asignadas, diferencia = asignadas − bucearon }`; reemplaza a `bucearon_por_servicio` y `descuadres`, que son los renglones con diferencia ≠ 0), `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción; devuelve el cuadre como aviso), `dias_descuadrados(desde, hasta)` → `[{ fecha, servicios }]` |
+| dia | `dia_obtener(fecha)` → `{ fecha, ventas, asignaciones, cuadre, dias_trabajados, trabajadores, bonos }` (`trabajadores`: los activos con `monto_propuesto` = sueldo vigente a la fecha, o `null` si no tienen; `cuadre`: un renglón por servicio con ventas o asignaciones, `{ bucearon, asignadas, diferencia = asignadas − bucearon }`; reemplaza a `bucearon_por_servicio` y `descuadres`, que son los renglones con diferencia ≠ 0), `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción; devuelve el cuadre como aviso), `dias_descuadrados(desde, hasta)` → `[{ fecha, servicios }]` |
 | costos | `categorias_costo_listar`, `categoria_costo_guardar`, `categoria_costo_set_activa`, `categoria_costo_eliminar`, `costos_listar(filtros)`, `costo_guardar`, `costo_eliminar` |
 | otros_ingresos | `categorias_otro_ingreso_listar`, `categoria_otro_ingreso_guardar`, `categoria_otro_ingreso_set_activa`, `categoria_otro_ingreso_eliminar`, `otros_ingresos_listar(filtros)`, `otro_ingreso_guardar`, `otro_ingreso_eliminar` |
 | reportes | `remuneraciones_guias(rango)`, `remuneraciones_trabajadores(rango)`, `dash_ventas_por_servicio(rango, periodo, servicio_ids?)`, `dash_comparacion(rango, anio_comparacion)`, `dash_ganancias_personal(rango, periodo)`, `dash_costos(rango, periodo, categoria_ids?)`, `dash_otros_ingresos(rango, periodo)`, `dash_utilidad(rango, periodo)`, `dash_margen_servicio(rango, periodo)`, `dash_inasistencias(rango, periodo)`, `dash_descuentos(rango, periodo)` |
@@ -341,9 +341,9 @@ src/
   components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, CatalogoEditor, RangoFiltro, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
   features/
     servicios/      api.ts, ServiciosPage.tsx, VigenciasEditor.tsx (precios, comisiones y sueldos)
-    personal/       api.ts, PersonalPage.tsx, DiasTrabajadosPage.tsx, BonosPage.tsx
+    personal/       api.ts, PersonalPage.tsx, BonosPage.tsx (ruta /personal/bonos), BonoForm.tsx
     ventas/         api.ts, VentasPage.tsx, VentaForm.tsx, VentaResumen.tsx
-    dia/            api.ts, DiaPage.tsx, AsignacionesEditor.tsx, CuadreServicios.tsx
+    dia/            api.ts, DiaPage.tsx, AsignacionesEditor.tsx, CuadreServicios.tsx, TrabajadoresYBonos.tsx
     costos/         api.ts, CostosPage.tsx
     otros-ingresos/ api.ts, OtrosIngresosPage.tsx
     remuneraciones/ api.ts, RemuneracionesPage.tsx

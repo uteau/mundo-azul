@@ -35,6 +35,17 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             // Un bloque por módulo de `commands`; agrega cada comando en su bloque.
             // servicios
+            commands::servicios::servicios_listar,
+            commands::servicios::servicio_guardar,
+            commands::servicios::servicio_set_activo,
+            commands::servicios::servicio_eliminar,
+            commands::servicios::precios_listar,
+            commands::servicios::precio_guardar,
+            commands::servicios::precio_eliminar,
+            commands::servicios::precio_vigente,
+            commands::servicios::comisiones_listar,
+            commands::servicios::comision_guardar,
+            commands::servicios::comision_eliminar,
             // personal
             // ventas
             // dia

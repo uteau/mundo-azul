@@ -2,16 +2,26 @@
 //
 // Puntos de extensión: `ItemBorrador`/`VentaBorrador` guardan lo que se edita,
 // `aInput` lo traduce al `VentaInput` del backend y `FilaItem` dibuja un ítem.
-// Un campo nuevo (descuento, motivo) se agrega en esos tres
-// lugares; el resumen y los precios salen siempre de `venta_calcular`.
-import { useEffect, useMemo, useState } from "react";
+// Un campo nuevo se agrega en esos tres lugares (o, si es de la venta, en el
+// bloque bajo la tabla, como el descuento); el resumen y los precios salen
+// siempre de `venta_calcular`.
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CreatableSelect } from "../../components/CreatableSelect";
 import { DateInput } from "../../components/DateInput";
 import { MoneyInput } from "../../components/MoneyInput";
 import { formatearFecha, formatearMonto, hoyISO } from "../../lib/format";
 import { mostrarToast } from "../../lib/toast";
 import type { FechaISO } from "../../lib/types";
 import { useServicios, type Servicio } from "../servicios/api";
-import { useVentaCalculo, useVentaGuardar, type Venta, type VentaInput, type VentaItem } from "./api";
+import {
+  useMotivos,
+  useMotivosAcciones,
+  useVentaCalculo,
+  useVentaGuardar,
+  type Venta,
+  type VentaInput,
+  type VentaItem,
+} from "./api";
 import { VentaResumen } from "./VentaResumen";
 
 export interface ItemBorrador {
@@ -30,6 +40,11 @@ export interface VentaBorrador {
   fecha: FechaISO | null;
   nota: string;
   items: ItemBorrador[];
+  /** Pesos; vacío cuenta como 0. */
+  descuento: number | null;
+  /** Ayuda para proponer el descuento (RN-13); no se guarda. */
+  porcentaje: string;
+  motivo_descuento_id: number | null;
 }
 
 let siguienteClave = 1;
@@ -42,11 +57,15 @@ const itemVacio = (): ItemBorrador => ({
 });
 
 function borradorDesde(venta: Venta | null, fechaInicial: FechaISO): VentaBorrador {
-  if (!venta) return { id: null, fecha: fechaInicial, nota: "", items: [itemVacio()] };
+  const sinDescuento = { descuento: 0, porcentaje: "", motivo_descuento_id: null };
+  if (!venta) return { id: null, fecha: fechaInicial, nota: "", items: [itemVacio()], ...sinDescuento };
   return {
     id: venta.id,
     fecha: venta.fecha,
     nota: venta.nota ?? "",
+    descuento: venta.descuento,
+    porcentaje: "",
+    motivo_descuento_id: venta.motivo_descuento_id,
     items: venta.items.map((i) => ({
       clave: siguienteClave++,
       servicio_id: i.servicio_id,
@@ -73,7 +92,16 @@ function aInput(b: VentaBorrador): VentaInput | null {
     });
   }
   const nota = b.nota.trim();
-  return { id: b.id, fecha: b.fecha, nota: nota === "" ? null : nota, items };
+  const descuento = b.descuento ?? 0;
+  return {
+    id: b.id,
+    fecha: b.fecha,
+    nota: nota === "" ? null : nota,
+    items,
+    descuento,
+    // Sin descuento no viaja motivo (RN-14); el elegido queda en el borrador.
+    motivo_descuento_id: descuento > 0 ? b.motivo_descuento_id : null,
+  };
 }
 
 interface Props {
@@ -89,6 +117,8 @@ export function VentaForm({ venta, fechaInicial = hoyISO(), onCerrar }: Props) {
   const [enfocar, setEnfocar] = useState<number | null>(venta ? null : borrador.items[0].clave);
   const { data: todos } = useServicios(true);
   const guardar = useVentaGuardar();
+  const motivos = useMotivos();
+  const accionesMotivo = useMotivosAcciones();
 
   // RN-44: se ofrecen los activos y, al editar, los que ya estaban en la venta.
   const servicios = useMemo(() => {
@@ -98,6 +128,9 @@ export function VentaForm({ venta, fechaInicial = hoyISO(), onCerrar }: Props) {
 
   const input = aInput(borrador);
   const { calculo, error } = useVentaCalculo(input);
+  // Último bruto calculado: la ayuda de % lo usa aunque el borrador actual no sea válido.
+  const ultimoBruto = useRef(0);
+  if (calculo) ultimoBruto.current = calculo.montos.bruto;
   const cambioDeFecha = venta !== null && borrador.fecha !== null && borrador.fecha !== venta.fecha;
 
   useEffect(() => {
@@ -198,6 +231,56 @@ export function VentaForm({ venta, fechaInicial = hoyISO(), onCerrar }: Props) {
           >
             + Agregar servicio
           </button>
+
+          <div className="flex flex-wrap items-end gap-4">
+            <label className="flex flex-col gap-1 text-xs text-slate-500">
+              Descuento (%)
+              <input
+                aria-label="Porcentaje de descuento"
+                inputMode="decimal"
+                value={borrador.porcentaje}
+                placeholder="0"
+                onChange={(e) => {
+                  const porcentaje = e.target.value.replace(/[^\d.,]/g, "");
+                  const n = Number(porcentaje.replace(",", "."));
+                  setBorrador((b) => ({
+                    ...b,
+                    porcentaje,
+                    // Propone el monto; el administrador lo puede ajustar después.
+                    descuento: Number.isFinite(n) ? Math.round((ultimoBruto.current * n) / 100) : b.descuento,
+                  }));
+                }}
+                onFocus={(e) => e.target.select()}
+                className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm tabular-nums text-slate-800"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-slate-500">
+              Descuento ($)
+              <MoneyInput
+                aria-label="Descuento"
+                valor={borrador.descuento}
+                onChange={(descuento) => setBorrador((b) => ({ ...b, descuento, porcentaje: "" }))}
+                className="w-32 text-slate-800"
+              />
+            </label>
+            {(borrador.descuento ?? 0) > 0 && (
+              <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs text-slate-500" htmlFor="venta-motivo">
+                Motivo del descuento
+                <CreatableSelect
+                  id="venta-motivo"
+                  opciones={motivos.data ?? []}
+                  value={borrador.motivo_descuento_id}
+                  onChange={(motivo_descuento_id) => setBorrador((b) => ({ ...b, motivo_descuento_id }))}
+                  onCrear={accionesMotivo.crear}
+                  conservar={venta?.motivo_descuento_id ?? null}
+                  invalido={borrador.motivo_descuento_id === null}
+                />
+              </label>
+            )}
+          </div>
+          <p className="-mt-2 text-xs text-slate-500">
+            El descuento rebaja lo que pagan quienes bucearon, no el abono retenido.
+          </p>
 
           <label className="flex flex-col gap-1 text-xs text-slate-500">
             Nota (opcional)

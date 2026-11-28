@@ -23,6 +23,7 @@ fn nueva(fecha: &str, items: Vec<ItemInput>) -> VentaInput {
         fecha: f(fecha),
         nota: None,
         items,
+        ..Default::default()
     }
 }
 

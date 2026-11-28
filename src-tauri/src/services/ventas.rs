@@ -10,15 +10,59 @@ use serde::{Deserialize, Serialize};
 use crate::domain::fecha;
 use crate::domain::venta::{self, ItemCalculo, Montos};
 use crate::error::{AppError, AppResult};
+use crate::services::categorias::{self, Catalogo, Categoria};
 use crate::services::servicios;
 
+pub type MotivoDescuento = Categoria;
+
+const MOTIVOS: Catalogo = Catalogo {
+    tabla: "motivo_descuento",
+    col_activa: "activo",
+    tiene_fija: false,
+    tabla_registros: "venta",
+    col_registro: "motivo_descuento_id",
+    el_elemento: "El motivo",
+    registros: "ventas",
+    falta: "Elija un motivo para el descuento.",
+};
+
+/// Todos los motivos de descuento, por nombre.
+pub fn motivos_listar(conn: &Connection) -> AppResult<Vec<MotivoDescuento>> {
+    categorias::listar(conn, &MOTIVOS)
+}
+
+/// Crea (`id = None`) o renombra un motivo de descuento.
+pub fn motivo_guardar(
+    conn: &Connection,
+    id: Option<i64>,
+    nombre: &str,
+) -> AppResult<MotivoDescuento> {
+    categorias::guardar(conn, &MOTIVOS, id, nombre)
+}
+
+/// Activa o desactiva un motivo (RN-37, RN-44).
+pub fn motivo_set_activo(conn: &Connection, id: i64, activo: bool) -> AppResult<MotivoDescuento> {
+    categorias::set_activa(conn, &MOTIVOS, id, activo)
+}
+
+/// Elimina un motivo sin ventas; uno con ventas se rechaza (RN-42).
+pub fn motivo_eliminar(conn: &Connection, id: i64) -> AppResult<()> {
+    categorias::eliminar(conn, &MOTIVOS, id)
+}
+
 /// Una venta tal como la envía el formulario. `id: None` registra una nueva.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct VentaInput {
     pub id: Option<i64>,
     pub fecha: NaiveDate,
     pub nota: Option<String>,
     pub items: Vec<ItemInput>,
+    /// Descuento en pesos sobre lo que pagan quienes bucearon (RN-12, RN-13).
+    #[serde(default)]
+    pub descuento: i64,
+    /// Obligatorio si y solo si `descuento > 0` (RN-14).
+    #[serde(default)]
+    pub motivo_descuento_id: Option<i64>,
 }
 
 /// Un ítem del formulario. El precio unitario no viene: lo fija el servicio.
@@ -40,6 +84,9 @@ pub struct Venta {
     pub id: i64,
     pub fecha: NaiveDate,
     pub nota: Option<String>,
+    pub descuento: i64,
+    pub motivo_descuento_id: Option<i64>,
+    pub motivo_descuento_nombre: Option<String>,
     pub items: Vec<VentaItem>,
     pub montos: Montos,
 }
@@ -61,6 +108,8 @@ pub struct VentaItem {
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct VentaCalculada {
     pub items: Vec<VentaItem>,
+    /// Motivo validado: `None` sin descuento.
+    pub motivo_descuento_id: Option<i64>,
     pub montos: Montos,
     /// Al editar: la fecha cambió, así que todos los ítems toman el precio
     /// vigente a la nueva fecha (RN-03). El formulario lo avisa.
@@ -89,16 +138,29 @@ pub fn venta_guardar(conn: &mut Connection, input: VentaInput, hoy: NaiveDate) -
     let id = match input.id {
         None => {
             tx.execute(
-                "INSERT INTO venta (fecha, nota) VALUES (?1, ?2)",
-                params![input.fecha, nota],
+                "INSERT INTO venta (fecha, nota, descuento, motivo_descuento_id)
+                 VALUES (?1, ?2, ?3, ?4)",
+                params![
+                    input.fecha,
+                    nota,
+                    calculada.montos.descuento,
+                    calculada.motivo_descuento_id
+                ],
             )?;
             tx.last_insert_rowid()
         }
         Some(id) => {
             tx.execute(
-                "UPDATE venta SET fecha = ?1, nota = ?2, actualizada_en = datetime('now')
-                 WHERE id = ?3",
-                params![input.fecha, nota, id],
+                "UPDATE venta SET fecha = ?1, nota = ?2, descuento = ?3,
+                        motivo_descuento_id = ?4, actualizada_en = datetime('now')
+                 WHERE id = ?5",
+                params![
+                    input.fecha,
+                    nota,
+                    calculada.montos.descuento,
+                    calculada.motivo_descuento_id,
+                    id
+                ],
             )?;
             tx.execute("DELETE FROM venta_item WHERE venta_id = ?1", [id])?;
             id
@@ -205,11 +267,52 @@ fn preparar(conn: &Connection, input: &VentaInput, hoy: NaiveDate) -> AppResult<
     }
 
     let calculos: Vec<ItemCalculo> = items.iter().map(VentaItem::calculo).collect();
+    let montos = venta::calcular(&calculos, input.descuento);
+    if input.descuento < 0 || input.descuento > montos.bruto {
+        return Err(AppError::validacion(
+            "descuento",
+            format!(
+                "El descuento debe estar entre $ 0 y el monto bruto de quienes bucearon ($ {}).",
+                formato_pesos(montos.bruto)
+            ),
+        ));
+    }
+    let motivo_descuento_id = if input.descuento == 0 {
+        if input.motivo_descuento_id.is_some() {
+            return Err(AppError::validacion(
+                "motivo_descuento_id",
+                "Una venta sin descuento no lleva motivo.",
+            ));
+        }
+        None
+    } else {
+        Some(categorias::validar_para_registro(
+            conn,
+            &MOTIVOS,
+            "motivo_descuento_id",
+            input.motivo_descuento_id,
+            anterior.as_ref().and_then(|a| a.motivo_descuento_id),
+        )?)
+    };
     Ok(VentaCalculada {
-        montos: venta::calcular(&calculos, 0),
+        montos,
         items,
+        motivo_descuento_id,
         precios_por_cambio_de_fecha: anterior.is_some() && !misma_fecha,
     })
+}
+
+/// Monto no negativo con separador de miles: `1234567` → `1.234.567`.
+fn formato_pesos(monto: i64) -> String {
+    let digitos = monto.to_string();
+    let mut s = String::new();
+    for (i, c) in digitos.chars().enumerate() {
+        if i > 0 && (digitos.len() - i).is_multiple_of(3) {
+            s.push('.');
+        }
+        s.push(c);
+    }
+    s
 }
 
 /// Nombre y estado de un servicio.
@@ -240,6 +343,8 @@ pub struct FiltrosVentas {
     /// `true`: solo las que tienen algún ítem con inasistencias; `false`:
     /// solo las que no tienen ninguna.
     pub con_inasistencias: Option<bool>,
+    /// `true`: solo las ventas con descuento; `false`: solo las sin descuento.
+    pub con_descuento: Option<bool>,
 }
 
 /// Ventas que cumplen los filtros, de la más reciente a la más antigua, con
@@ -252,12 +357,14 @@ pub fn ventas_listar(conn: &Connection, filtros: &FiltrosVentas) -> AppResult<Ve
          AND (?3 IS NULL OR EXISTS (
                SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.servicio_id = ?3))
          AND (?4 IS NULL OR ?4 = EXISTS (
-               SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.inasistencias > 0))",
+               SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.inasistencias > 0))
+         AND (?5 IS NULL OR ?5 = (v.descuento > 0))",
         &[
             &filtros.desde,
             &filtros.hasta,
             &filtros.servicio_id,
             &filtros.con_inasistencias,
+            &filtros.con_descuento,
         ],
     )
 }
@@ -270,7 +377,10 @@ fn leer_ventas(
     parametros: &[&dyn rusqlite::ToSql],
 ) -> AppResult<Vec<Venta>> {
     let mut stmt = conn.prepare(&format!(
-        "SELECT v.id, v.fecha, v.nota FROM venta v WHERE {condicion}
+        "SELECT v.id, v.fecha, v.nota, v.descuento, v.motivo_descuento_id, m.nombre
+         FROM venta v
+         LEFT JOIN motivo_descuento m ON m.id = v.motivo_descuento_id
+         WHERE {condicion}
          ORDER BY v.fecha DESC, v.id DESC"
     ))?;
     let mut ventas = stmt
@@ -279,6 +389,9 @@ fn leer_ventas(
                 id: r.get(0)?,
                 fecha: r.get(1)?,
                 nota: r.get(2)?,
+                descuento: r.get(3)?,
+                motivo_descuento_id: r.get(4)?,
+                motivo_descuento_nombre: r.get(5)?,
                 items: Vec::new(),
                 montos: Montos::default(),
             })
@@ -315,7 +428,7 @@ fn leer_ventas(
     for v in &mut ventas {
         v.items = por_venta.remove(&v.id).unwrap_or_default();
         let calculos: Vec<ItemCalculo> = v.items.iter().map(VentaItem::calculo).collect();
-        v.montos = venta::calcular(&calculos, 0);
+        v.montos = venta::calcular(&calculos, v.descuento);
     }
     Ok(ventas)
 }

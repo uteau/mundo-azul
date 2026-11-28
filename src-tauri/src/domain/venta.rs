@@ -26,6 +26,13 @@ impl ItemCalculo {
     }
 }
 
+/// Abono retenido que se propone para un ítem (RN-07): el 50 % de lo que
+/// pagaban las personas que no se presentaron, redondeado hacia arriba en
+/// medio peso. Sin inasistencias es 0.
+pub fn abono_propuesto(inasistencias: i64, precio_unitario: i64) -> i64 {
+    (inasistencias * precio_unitario + 1) / 2
+}
+
 /// Montos derivados de una venta.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub struct Montos {

@@ -85,6 +85,7 @@ pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &st
             items: vec![ItemInput {
                 servicio_id,
                 cantidad,
+                ..Default::default()
             }],
         },
         hoy(),

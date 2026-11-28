@@ -22,10 +22,17 @@ pub struct VentaInput {
 }
 
 /// Un ítem del formulario. El precio unitario no viene: lo fija el servicio.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct ItemInput {
     pub servicio_id: i64,
     pub cantidad: i64,
+    /// Personas del ítem que no se presentaron (RN-06).
+    #[serde(default)]
+    pub inasistencias: i64,
+    /// Abono retenido de las inasistencias (RN-07). `None` toma el propuesto
+    /// (`venta::abono_propuesto`); `Some` es el que fijó el administrador.
+    #[serde(default)]
+    pub abono_retenido: Option<i64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -116,7 +123,7 @@ pub fn venta_guardar(conn: &mut Connection, input: VentaInput, hoy: NaiveDate) -
     Ok(id)
 }
 
-/// Todas las reglas de una venta (RN-01–03, RN-44) y sus montos.
+/// Todas las reglas de una venta (RN-01–03, RN-06–07, RN-11, RN-44) y sus montos.
 ///
 /// Precio de cada ítem (RN-03): al editar sin cambiar la fecha, un ítem cuyo
 /// servicio ya estaba en la venta conserva el precio guardado; un servicio
@@ -163,11 +170,36 @@ fn preparar(conn: &Connection, input: &VentaInput, hoy: NaiveDate) -> AppResult<
             Some(p) if misma_fecha => p.precio_unitario,
             _ => servicios::precio_vigente(conn, entrada.servicio_id, input.fecha)?,
         };
+        if entrada.inasistencias < 0 || entrada.inasistencias > entrada.cantidad {
+            return Err(AppError::validacion(
+                "inasistencias",
+                format!(
+                    "Las inasistencias de «{nombre}» deben estar entre 0 y {} personas.",
+                    entrada.cantidad
+                ),
+            ));
+        }
+        let abono_retenido = match entrada.abono_retenido {
+            None => venta::abono_propuesto(entrada.inasistencias, precio_unitario),
+            Some(a) if a < 0 => {
+                return Err(AppError::validacion(
+                    "abono_retenido",
+                    format!("El abono retenido de «{nombre}» no puede ser negativo."),
+                ))
+            }
+            Some(a) if a > 0 && entrada.inasistencias == 0 => {
+                return Err(AppError::validacion(
+                    "abono_retenido",
+                    format!("«{nombre}» no tiene inasistencias: no puede tener abono retenido."),
+                ))
+            }
+            Some(a) => a,
+        };
         let calculo = ItemCalculo {
             cantidad: entrada.cantidad,
             precio_unitario,
-            inasistencias: 0,
-            abono_retenido: 0,
+            inasistencias: entrada.inasistencias,
+            abono_retenido,
         };
         items.push(VentaItem::desde(entrada.servicio_id, nombre, calculo));
     }
@@ -205,6 +237,9 @@ pub struct FiltrosVentas {
     pub hasta: Option<NaiveDate>,
     /// Solo las ventas que tienen un ítem de este servicio.
     pub servicio_id: Option<i64>,
+    /// `true`: solo las que tienen algún ítem con inasistencias; `false`:
+    /// solo las que no tienen ninguna.
+    pub con_inasistencias: Option<bool>,
 }
 
 /// Ventas que cumplen los filtros, de la más reciente a la más antigua, con
@@ -215,8 +250,15 @@ pub fn ventas_listar(conn: &Connection, filtros: &FiltrosVentas) -> AppResult<Ve
         "(?1 IS NULL OR v.fecha >= ?1)
          AND (?2 IS NULL OR v.fecha <= ?2)
          AND (?3 IS NULL OR EXISTS (
-               SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.servicio_id = ?3))",
-        &[&filtros.desde, &filtros.hasta, &filtros.servicio_id],
+               SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.servicio_id = ?3))
+         AND (?4 IS NULL OR ?4 = EXISTS (
+               SELECT 1 FROM venta_item f WHERE f.venta_id = v.id AND f.inasistencias > 0))",
+        &[
+            &filtros.desde,
+            &filtros.hasta,
+            &filtros.servicio_id,
+            &filtros.con_inasistencias,
+        ],
     )
 }
 

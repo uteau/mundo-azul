@@ -10,12 +10,21 @@ import { useServicios } from "../servicios/api";
 import { useVentaEliminar, useVentas, type FiltrosVentas, type Venta } from "./api";
 import { VentaForm } from "./VentaForm";
 
-const detalle = (v: Venta) => v.items.map((i) => `${i.servicio_nombre} × ${i.cantidad}`).join(", ");
+const detalle = (v: Venta) =>
+  v.items
+    .map((i) => `${i.servicio_nombre} × ${i.cantidad}${i.inasistencias > 0 ? ` (${i.inasistencias} inasist.)` : ""}`)
+    .join(", ");
+
+const opcionesInasistencias = { todas: null, con: true, sin: false } as const;
+type OpcionInasistencias = keyof typeof opcionesInasistencias;
+const opcionDe = (valor: boolean | null): OpcionInasistencias =>
+  valor === null ? "todas" : valor ? "con" : "sin";
 
 export function VentasPage() {
   const [filtros, setFiltros] = useState<FiltrosVentas>(() => ({
     ...rangoDeAtajo("este_mes"),
     servicio_id: null,
+    con_inasistencias: null,
   }));
   // `undefined`: sin formulario; `null`: venta nueva; una venta: editarla.
   const [formulario, setFormulario] = useState<Venta | null | undefined>(undefined);
@@ -87,6 +96,23 @@ export function VentasPage() {
                 {s.nombre}
               </option>
             ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1 text-sm text-slate-600">
+          Inasistencias
+          <select
+            value={opcionDe(filtros.con_inasistencias)}
+            onChange={(e) =>
+              setFiltros((f) => ({
+                ...f,
+                con_inasistencias: opcionesInasistencias[e.target.value as OpcionInasistencias],
+              }))
+            }
+            className="rounded-md border border-slate-300 px-2 py-2 text-sm text-slate-800"
+          >
+            <option value="todas">Todas</option>
+            <option value="con">Con inasistencias</option>
+            <option value="sin">Sin inasistencias</option>
           </select>
         </label>
       </div>

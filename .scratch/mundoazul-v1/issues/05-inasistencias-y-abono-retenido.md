@@ -4,10 +4,10 @@
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Se valida 0 ≤ inasistencias ≤ cantidad.
-- [ ] Un abono retenido > 0 sin inasistencias se rechaza.
-- [ ] El resumen en vivo muestra los abonos retenidos, y el ingreso es neto + abonos retenidos.
-- [ ] Prueba: venta con todas sus personas inasistentes, cuyo bruto y neto son 0 y cuyo ingreso es solo el abono.
-- [ ] El filtro con/sin inasistencias funciona en el listado.
+- [x] Se valida 0 ≤ inasistencias ≤ cantidad.
+- [x] Un abono retenido > 0 sin inasistencias se rechaza.
+- [x] El resumen en vivo muestra los abonos retenidos, y el ingreso es neto + abonos retenidos.
+- [x] Prueba: venta con todas sus personas inasistentes, cuyo bruto y neto son 0 y cuyo ingreso es solo el abono.
+- [x] El filtro con/sin inasistencias funciona en el listado.

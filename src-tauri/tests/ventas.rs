@@ -12,6 +12,7 @@ fn item(servicio_id: i64, cantidad: i64) -> ItemInput {
     ItemInput {
         servicio_id,
         cantidad,
+        ..Default::default()
     }
 }
 

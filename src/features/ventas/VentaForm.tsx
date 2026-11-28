@@ -2,10 +2,11 @@
 //
 // Puntos de extensión: `ItemBorrador`/`VentaBorrador` guardan lo que se edita,
 // `aInput` lo traduce al `VentaInput` del backend y `FilaItem` dibuja un ítem.
-// Un campo nuevo (inasistencias, descuento, motivo) se agrega en esos tres
+// Un campo nuevo (descuento, motivo) se agrega en esos tres
 // lugares; el resumen y los precios salen siempre de `venta_calcular`.
 import { useEffect, useMemo, useState } from "react";
 import { DateInput } from "../../components/DateInput";
+import { MoneyInput } from "../../components/MoneyInput";
 import { formatearFecha, formatearMonto, hoyISO } from "../../lib/format";
 import { mostrarToast } from "../../lib/toast";
 import type { FechaISO } from "../../lib/types";
@@ -18,6 +19,10 @@ export interface ItemBorrador {
   clave: number;
   servicio_id: number | null;
   cantidad: number | null;
+  /** Vacío cuenta como 0. */
+  inasistencias: number | null;
+  /** `null`: el abono propuesto por el backend (RN-07); un número: el editado. */
+  abono_retenido: number | null;
 }
 
 export interface VentaBorrador {
@@ -28,7 +33,13 @@ export interface VentaBorrador {
 }
 
 let siguienteClave = 1;
-const itemVacio = (): ItemBorrador => ({ clave: siguienteClave++, servicio_id: null, cantidad: 1 });
+const itemVacio = (): ItemBorrador => ({
+  clave: siguienteClave++,
+  servicio_id: null,
+  cantidad: 1,
+  inasistencias: 0,
+  abono_retenido: null,
+});
 
 function borradorDesde(venta: Venta | null, fechaInicial: FechaISO): VentaBorrador {
   if (!venta) return { id: null, fecha: fechaInicial, nota: "", items: [itemVacio()] };
@@ -36,7 +47,14 @@ function borradorDesde(venta: Venta | null, fechaInicial: FechaISO): VentaBorrad
     id: venta.id,
     fecha: venta.fecha,
     nota: venta.nota ?? "",
-    items: venta.items.map((i) => ({ clave: siguienteClave++, servicio_id: i.servicio_id, cantidad: i.cantidad })),
+    items: venta.items.map((i) => ({
+      clave: siguienteClave++,
+      servicio_id: i.servicio_id,
+      cantidad: i.cantidad,
+      inasistencias: i.inasistencias,
+      // Al editar se conserva el abono guardado hasta que cambien las inasistencias.
+      abono_retenido: i.inasistencias > 0 ? i.abono_retenido : null,
+    })),
   };
 }
 
@@ -46,7 +64,13 @@ function aInput(b: VentaBorrador): VentaInput | null {
   const items = [];
   for (const i of b.items) {
     if (i.servicio_id === null || i.cantidad === null) return null;
-    items.push({ servicio_id: i.servicio_id, cantidad: i.cantidad });
+    const inasistencias = i.inasistencias ?? 0;
+    items.push({
+      servicio_id: i.servicio_id,
+      cantidad: i.cantidad,
+      inasistencias,
+      abono_retenido: inasistencias > 0 ? i.abono_retenido : null,
+    });
   }
   const nota = b.nota.trim();
   return { id: b.id, fecha: b.fecha, nota: nota === "" ? null : nota, items };
@@ -145,8 +169,10 @@ export function VentaForm({ venta, fechaInicial = hoyISO(), onCerrar }: Props) {
               <tr className="border-b border-slate-200 text-left text-xs text-slate-500">
                 <th className="py-2 font-medium">Servicio</th>
                 <th className="py-2 font-medium">Personas</th>
+                <th className="py-2 font-medium">Inasistencias</th>
                 <th className="py-2 text-right font-medium">Precio unitario</th>
                 <th className="py-2 text-right font-medium">Subtotal</th>
+                <th className="py-2 text-right font-medium">Abono retenido</th>
                 <th className="py-2" />
               </tr>
             </thead>
@@ -253,11 +279,38 @@ function FilaItem({ item, servicios, usados, calculado, puedeQuitar, onCambiar, 
           className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm tabular-nums"
         />
       </td>
+      <td className="py-2 pr-2">
+        <input
+          aria-label="Inasistencias"
+          inputMode="numeric"
+          value={item.inasistencias ?? ""}
+          onChange={(e) => {
+            const digitos = e.target.value.replace(/\D/g, "");
+            // Cambiar las inasistencias vuelve a proponer el abono.
+            onCambiar({ inasistencias: digitos === "" ? null : Number(digitos), abono_retenido: null });
+          }}
+          onFocus={(e) => e.target.select()}
+          className="w-20 rounded-md border border-slate-300 px-2 py-2 text-right text-sm tabular-nums"
+        />
+      </td>
       {/* RN-03: el precio lo fija el catálogo a la fecha; no se edita. */}
       <td className="py-2 text-right tabular-nums text-slate-600">
         {calculado ? formatearMonto(calculado.precio_unitario) : "—"}
       </td>
       <td className="py-2 text-right tabular-nums">{calculado ? formatearMonto(calculado.bruto) : "—"}</td>
+      {/* RN-07: con inasistencias se propone el 50 %; vaciar el campo vuelve a la propuesta. */}
+      <td className="py-2 pl-2 text-right">
+        {(item.inasistencias ?? 0) > 0 ? (
+          <MoneyInput
+            aria-label="Abono retenido"
+            valor={item.abono_retenido ?? calculado?.abono_retenido ?? null}
+            onChange={(abono_retenido) => onCambiar({ abono_retenido })}
+            className="w-28"
+          />
+        ) : (
+          <span className="text-slate-400">—</span>
+        )}
+      </td>
       <td className="py-2 pl-2 text-right">
         {puedeQuitar && (
           <button

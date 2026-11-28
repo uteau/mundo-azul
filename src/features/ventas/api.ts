@@ -37,6 +37,10 @@ export interface Venta {
 export interface ItemInput {
   servicio_id: number;
   cantidad: number;
+  /** Personas que no se presentaron (0 ≤ inasistencias ≤ cantidad). */
+  inasistencias: number;
+  /** Abono retenido de las inasistencias; `null` toma el propuesto (50 %, RN-07). */
+  abono_retenido: number | null;
 }
 
 export interface VentaInput {
@@ -58,6 +62,8 @@ export interface FiltrosVentas {
   desde: FechaISO | null;
   hasta: FechaISO | null;
   servicio_id: number | null;
+  /** `true`: solo con inasistencias; `false`: solo sin; `null`: todas. */
+  con_inasistencias: boolean | null;
 }
 
 export const ventasListar = (filtros: FiltrosVentas) => llamar<Venta[]>("ventas_listar", { filtros });

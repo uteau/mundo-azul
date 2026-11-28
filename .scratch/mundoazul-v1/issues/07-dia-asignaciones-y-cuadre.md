@@ -4,13 +4,13 @@
 
 **Blocked by:** 03, 05
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Las asignaciones del día se guardan como reemplazo transaccional del conjunto completo.
-- [ ] Validaciones, cada una con un caso aceptado y uno rechazado: cantidad ≥ 1, rol guía, una fila por guía/servicio/día, comisión vigente a la fecha, fecha no posterior a hoy.
-- [ ] Cambiar, corregir o eliminar una vigencia de comisión no altera asignaciones guardadas.
-- [ ] Al volver a guardar el día, un par guía × servicio que ya existía conserva su comisión, aunque cambie su cantidad; un par nuevo toma la vigente.
-- [ ] Un guía desactivado con asignaciones en el día se conserva al volver a guardarlo.
-- [ ] Un guía puede tener asignaciones de varios servicios el mismo día; el dueño puede tener asignaciones.
-- [ ] El cuadre detecta sobrantes y faltantes por servicio, incluso cuando un servicio tiene ventas sin asignaciones o asignaciones sin ventas.
-- [ ] El listado de días descuadrados devuelve los días correctos en un rango.
+- [x] Las asignaciones del día se guardan como reemplazo transaccional del conjunto completo.
+- [x] Validaciones, cada una con un caso aceptado y uno rechazado: cantidad ≥ 1, rol guía, una fila por guía/servicio/día, comisión vigente a la fecha, fecha no posterior a hoy.
+- [x] Cambiar, corregir o eliminar una vigencia de comisión no altera asignaciones guardadas.
+- [x] Al volver a guardar el día, un par guía × servicio que ya existía conserva su comisión, aunque cambie su cantidad; un par nuevo toma la vigente.
+- [x] Un guía desactivado con asignaciones en el día se conserva al volver a guardarlo.
+- [x] Un guía puede tener asignaciones de varios servicios el mismo día; el dueño puede tener asignaciones.
+- [x] El cuadre detecta sobrantes y faltantes por servicio, incluso cuando un servicio tiene ventas sin asignaciones o asignaciones sin ventas.
+- [x] El listado de días descuadrados devuelve los días correctos en un rango.

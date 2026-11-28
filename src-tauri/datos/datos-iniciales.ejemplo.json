@@ -1,0 +1,35 @@
+{
+  "servicios": [
+    {
+      "nombre": "Bautizo de ejemplo",
+      "precios": [{ "vigente_desde": "2026-01-01", "valor": 40000 }],
+      "comisiones": [{ "vigente_desde": "2026-01-01", "valor": 8000 }]
+    },
+    {
+      "nombre": "Inmersión guiada de ejemplo",
+      "precios": [
+        { "vigente_desde": "2026-01-01", "valor": 30000 },
+        { "vigente_desde": "2026-03-01", "valor": 32000 }
+      ],
+      "comisiones": [{ "vigente_desde": "2026-01-01", "valor": 6000 }]
+    },
+    {
+      "nombre": "Curso de ejemplo",
+      "precios": [{ "vigente_desde": "2026-01-01", "valor": 250000 }],
+      "comisiones": [{ "vigente_desde": "2026-01-01", "valor": 50000 }]
+    }
+  ],
+  "personal": [
+    { "nombre": "Dueña Ficticia", "rol": "guia", "es_dueno": true },
+    { "nombre": "Guía Ficticio Uno", "rol": "guia" },
+    { "nombre": "Guía Ficticia Dos", "rol": "guia" },
+    {
+      "nombre": "Trabajadora Ficticia",
+      "rol": "trabajador",
+      "sueldos": [{ "vigente_desde": "2026-01-01", "valor": 25000 }]
+    }
+  ],
+  "categorias_costo": ["Arriendo de ejemplo", "Mantención de ejemplo"],
+  "categorias_otro_ingreso": ["Arriendo de equipo de ejemplo"],
+  "motivos_descuento": ["Promoción de ejemplo", "Fecha especial de ejemplo"]
+}

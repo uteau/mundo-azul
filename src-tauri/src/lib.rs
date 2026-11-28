@@ -28,9 +28,10 @@ pub fn run() {
         .on_window_event(commands::respaldo::al_evento_de_ventana)
         .setup(|app| {
             // La base vive en la carpeta de datos de la aplicación, nunca en la
-            // carpeta de respaldo (RNF-08).
+            // carpeta de respaldo (RNF-08). Si no existía, se crea con los
+            // datos iniciales embebidos (D-14).
             let ruta = app.path().app_data_dir()?.join(ARCHIVO_BASE);
-            let conn = db::abrir(&ruta)?;
+            let conn = db::abrir_con_datos_iniciales(&ruta, db::datos_iniciales::EMBEBIDOS)?;
             app.manage(state::AppState::new(conn));
             Ok(())
         })

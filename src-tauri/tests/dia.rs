@@ -337,15 +337,14 @@ fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, inasistencias:
     ventas::venta_guardar(
         conn,
         VentaInput {
-            id: None,
             fecha: f(fecha),
-            nota: None,
             items: vec![ItemInput {
                 servicio_id,
                 cantidad,
                 inasistencias,
                 ..Default::default()
             }],
+            ..Default::default()
         },
         hoy(),
     )

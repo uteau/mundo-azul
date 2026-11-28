@@ -5,6 +5,8 @@
 //! ahora" y el respaldo al cerrar. Registra su resultado en `configuracion`
 //! para que la barra lateral lo muestre.
 
+pub mod cierre;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -120,18 +122,19 @@ pub fn ejecutar(conn: &Connection, ahora: NaiveDateTime) -> AppResult<ResultadoR
             Ok(resultado)
         }
         Err(err) => {
-            let fallo = FalloRespaldo {
-                fecha: ahora,
-                mensaje: err.to_string(),
-            };
-            let json = serde_json::to_string(&fallo)
-                .map_err(|e| AppError::Interno(format!("estado del respaldo: {e}")))?;
             // Si ni siquiera se puede registrar el fallo, el error original
             // es el que importa al administrador.
-            let _ = guardar_valor(conn, CLAVE_ULTIMO_ERROR, &json);
+            let _ = registrar_fallo(conn, ahora, err.to_string());
             Err(err)
         }
     }
+}
+
+/// Guarda `mensaje` como el último fallo; el último éxito se conserva.
+fn registrar_fallo(conn: &Connection, fecha: NaiveDateTime, mensaje: String) -> AppResult<()> {
+    let json = serde_json::to_string(&FalloRespaldo { fecha, mensaje })
+        .map_err(|e| AppError::Interno(format!("estado del respaldo: {e}")))?;
+    guardar_valor(conn, CLAVE_ULTIMO_ERROR, &json)
 }
 
 fn respaldar(conn: &Connection, ahora: NaiveDateTime) -> AppResult<ResultadoRespaldo> {
@@ -187,15 +190,27 @@ fn copiar_verificada(origen: &Connection, temporal: &Path) -> AppResult<()> {
     Ok(())
 }
 
-/// Borra los respaldos más antiguos hasta dejar `max_versiones`. Solo toca
-/// archivos con el nombre exacto de un respaldo; el nombre fechado ordena
-/// cronológicamente.
+/// Borra los respaldos más antiguos hasta dejar `max_versiones` y los
+/// temporales que dejó un respaldo cortado (p. ej. por el tiempo límite al
+/// cerrar). Solo toca archivos con el nombre exacto de un respaldo o de su
+/// temporal; el nombre fechado ordena cronológicamente. Corre después del
+/// renombrado, así que el temporal del respaldo en curso ya no existe.
 fn rotar(carpeta: &Path, max_versiones: u32) -> AppResult<()> {
-    let mut respaldos: Vec<PathBuf> = std::fs::read_dir(carpeta)?
-        .filter_map(|e| e.ok())
-        .filter(|e| e.file_name().to_str().is_some_and(es_nombre_de_respaldo))
-        .map(|e| e.path())
-        .collect();
+    let mut respaldos = Vec::new();
+    for entrada in std::fs::read_dir(carpeta)?.filter_map(|e| e.ok()) {
+        let Some(nombre) = entrada.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if es_nombre_de_respaldo(&nombre) {
+            respaldos.push(entrada.path());
+        } else if nombre
+            .strip_suffix(".tmp")
+            .is_some_and(es_nombre_de_respaldo)
+        {
+            // Si otro proceso lo tiene abierto, se reintenta en el próximo respaldo.
+            let _ = std::fs::remove_file(entrada.path());
+        }
+    }
     respaldos.sort();
     let sobran = respaldos.len().saturating_sub(max_versiones as usize);
     for viejo in &respaldos[..sobran] {

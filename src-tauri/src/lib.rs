@@ -47,6 +47,13 @@ pub fn run() {
             commands::servicios::comision_guardar,
             commands::servicios::comision_eliminar,
             // personal
+            commands::personal::personal_listar,
+            commands::personal::personal_guardar,
+            commands::personal::personal_set_activo,
+            commands::personal::personal_eliminar,
+            commands::personal::sueldos_listar,
+            commands::personal::sueldo_guardar,
+            commands::personal::sueldo_eliminar,
             // ventas
             // dia
             // costos

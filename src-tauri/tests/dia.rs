@@ -302,13 +302,20 @@ fn un_guia_desactivado_conserva_sus_asignaciones_del_dia_pero_no_recibe_nuevas()
 
     let otro_dia = guardar(&mut conn, "2026-03-06", vec![a(ana, bautizo, 1)]).unwrap_err();
     assert_eq!(otro_dia.campo(), Some("guia_id"));
-    // Tiene asignaciones en el día, así que también puede sumar otro servicio.
-    guardar(
+    // Se conserva el par (guía, servicio) ya guardado, no el guía: un par
+    // nuevo con otro servicio es una asignación nueva (RN-44).
+    let otro_servicio = guardar(
         &mut conn,
         "2026-03-05",
         vec![a(ana, bautizo, 5), a(ana, curso, 1)],
     )
-    .unwrap();
+    .unwrap_err();
+    assert_eq!(otro_servicio.code(), "validacion");
+    assert_eq!(otro_servicio.campo(), Some("guia_id"));
+    assert_eq!(
+        asignaciones(&conn, "2026-03-05"),
+        vec![(ana, bautizo, 5, 8000)]
+    );
 }
 
 #[test]
@@ -320,16 +327,29 @@ fn un_servicio_desactivado_se_conserva_en_el_dia_pero_no_se_asigna_de_nuevo() {
     guardar(&mut conn, "2026-03-05", vec![a(ana, bautizo, 3)]).unwrap();
     servicios::servicio_set_activo(&conn, bautizo, false).unwrap();
 
-    guardar(
+    guardar(&mut conn, "2026-03-05", vec![a(ana, bautizo, 4)]).unwrap();
+    assert_eq!(
+        asignaciones(&conn, "2026-03-05"),
+        vec![(ana, bautizo, 4, 8000)]
+    );
+
+    // Asignado a Ana ese día no lo habilita para otro guía (RN-44, por par).
+    let otro_guia = guardar(
         &mut conn,
         "2026-03-05",
-        vec![a(ana, bautizo, 3), a(luis, bautizo, 1)],
+        vec![a(ana, bautizo, 4), a(luis, bautizo, 1)],
     )
-    .unwrap();
-    let err = guardar(&mut conn, "2026-03-06", vec![a(ana, bautizo, 1)]).unwrap_err();
+    .unwrap_err();
+    assert_eq!(otro_guia.code(), "validacion");
+    assert_eq!(otro_guia.campo(), Some("servicio_id"));
 
+    let err = guardar(&mut conn, "2026-03-06", vec![a(ana, bautizo, 1)]).unwrap_err();
     assert_eq!(err.code(), "validacion");
     assert_eq!(err.campo(), Some("servicio_id"));
+    assert_eq!(
+        asignaciones(&conn, "2026-03-05"),
+        vec![(ana, bautizo, 4, 8000)]
+    );
 }
 
 /// Una venta de un ítem con inasistencias, con el abono propuesto.

@@ -103,8 +103,12 @@ pub fn asignaciones_guardar(
     for entrada in asignaciones {
         let guia = guia(&tx, entrada.guia_id)?;
         let (servicio_nombre, servicio_activo) = servicio(&tx, entrada.servicio_id)?;
-        // RN-44: un inactivo se conserva si ya estaba en el día guardado.
-        if !guia.activo && !guardadas.iter().any(|g| g.guia_id == entrada.guia_id) {
+        let previa = guardadas
+            .iter()
+            .find(|g| g.guia_id == entrada.guia_id && g.servicio_id == entrada.servicio_id);
+        // RN-44: un inactivo se conserva solo en el par (guía, servicio) que
+        // ya estaba en el día guardado; cualquier otro par es nuevo.
+        if !guia.activo && previa.is_none() {
             return Err(AppError::validacion(
                 "guia_id",
                 format!(
@@ -113,11 +117,7 @@ pub fn asignaciones_guardar(
                 ),
             ));
         }
-        if !servicio_activo
-            && !guardadas
-                .iter()
-                .any(|g| g.servicio_id == entrada.servicio_id)
-        {
+        if !servicio_activo && previa.is_none() {
             return Err(AppError::validacion(
                 "servicio_id",
                 format!("«{servicio_nombre}» está desactivado y no se puede asignar."),
@@ -144,9 +144,6 @@ pub fn asignaciones_guardar(
                 ),
             ));
         }
-        let previa = guardadas
-            .iter()
-            .find(|g| g.guia_id == entrada.guia_id && g.servicio_id == entrada.servicio_id);
         let comision = match previa {
             Some(p) => p.comision,
             None if guia.es_dueno => 0,

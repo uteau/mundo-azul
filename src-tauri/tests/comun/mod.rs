@@ -22,3 +22,36 @@ pub fn f(iso: &str) -> NaiveDate {
 pub fn hoy() -> NaiveDate {
     f("2026-03-15")
 }
+
+// Registros que referencian un servicio, con SQL directo porque los servicios
+// de ventas (ticket 04) y del día (ticket 07) aún no existen. Cuando existan,
+// reemplázalos por llamadas a esas funciones.
+
+/// Una venta con un ítem de una persona del servicio, en `fecha` (ISO).
+pub fn registrar_venta_sql(conn: &Connection, servicio_id: i64, fecha: &str) {
+    conn.execute("INSERT INTO venta (fecha) VALUES (?1)", [fecha])
+        .unwrap();
+    let venta = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO venta_item (venta_id, servicio_id, cantidad, precio_unitario)
+         VALUES (?1, ?2, 1, 40000)",
+        [venta, servicio_id],
+    )
+    .unwrap();
+}
+
+/// Una asignación de una persona del servicio a un guía nuevo, en `fecha` (ISO).
+pub fn registrar_asignacion_sql(conn: &Connection, servicio_id: i64, fecha: &str) {
+    conn.execute(
+        "INSERT INTO personal (nombre, rol) VALUES ('Guía de prueba', 'guia')",
+        [],
+    )
+    .unwrap();
+    let guia = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO asignacion (fecha, guia_id, servicio_id, cantidad, comision)
+         VALUES (?1, ?2, ?3, 1, 8000)",
+        rusqlite::params![fecha, guia, servicio_id],
+    )
+    .unwrap();
+}

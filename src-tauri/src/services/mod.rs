@@ -9,3 +9,4 @@ pub mod otros_ingresos;
 pub mod personal;
 pub mod servicios;
 pub mod ventas;
+pub mod vigencias;

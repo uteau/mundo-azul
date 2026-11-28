@@ -307,7 +307,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 
 | Módulo | Comandos |
 |---|---|
-| servicios | `servicios_listar`, `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
+| servicios | `servicios_listar(incluir_inactivos)` (con precio y comisión vigentes hoy), `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
 | personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])`, `dia_trabajado_actualizar`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
 | ventas | `ventas_listar(filtros)`, `venta_obtener(id)`, `venta_guardar(VentaInput)` (venta + ítems en una transacción), `venta_eliminar(id)`, `venta_calcular(VentaInput)` (previsualización), `motivos_listar`, `motivo_guardar`, `motivo_set_activo`, `motivo_eliminar` |
 | dia | `dia_obtener(fecha)` → `{ ventas, bucearon_por_servicio, asignaciones, descuadres, dias_trabajados, bonos }`, `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción), `dias_descuadrados(rango)` |
@@ -319,11 +319,11 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 ## 5. Respaldo
 
 1. **Destino**: carpeta elegida con el diálogo nativo (`tauri-plugin-dialog`), guardada en `configuracion`.
-2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia y `rename` al nombre final.
-3. **Rotación**: listar `mundoazul-*.sqlite`, ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30).
+2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia, `journal_mode = DELETE` (un solo archivo, sin `-wal`) y `rename` al nombre final. Una carpeta vacía o inexistente se rechaza antes de crear nada; si algo falla después, se borra el `.tmp`. Todo vive en `backup::ejecutar(conn, ahora)`, que usan el botón y el cierre.
+3. **Rotación**: listar los archivos con nombre exacto `mundoazul-AAAAMMDD-HHMMSS.sqlite` (otros archivos de la carpeta no se tocan), ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30).
 4. **Al cerrar**: `WindowEvent::CloseRequested` → `api.prevent_close()` → overlay "Respaldando…" → respaldo en un hilo → `app.exit(0)` con éxito o fallo (RNF-09). Timeout de 30 s, sin reentrada.
-5. **Estado**: `backup.ultimo_ok` / `backup.ultimo_error`; la barra lateral muestra "Último respaldo: hace 2 h" o un aviso en rojo.
-6. **Restauración**: manual (cerrar la app y copiar el respaldo sobre `mundoazul.sqlite` en AppData).
+5. **Estado**: `ejecutar` registra `backup.ultimo_ok` (fecha y hora ISO) en cada éxito y borra `backup.ultimo_error`; en cada fallo guarda `backup.ultimo_error` como JSON `{fecha, mensaje}` y conserva el último éxito. La barra lateral muestra "Último respaldo: dd-mm-aaaa hh:mm", un aviso en rojo si el último intento falló y otro si no hay carpeta configurada.
+6. **Restauración**: manual, guía en [`restaurar-respaldo.md`](restaurar-respaldo.md) (también en la pantalla Respaldo).
 
 ## 5.1 Datos iniciales y datos históricos
 
@@ -397,7 +397,7 @@ mundoazul/
       main.rs, lib.rs, error.rs, state.rs
       db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
       domain/    fecha (no futura), venta (cálculo y reparto de descuento), vigencia, periodo
-      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL)
+      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs
       commands/  un módulo por área

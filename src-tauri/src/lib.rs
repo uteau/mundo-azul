@@ -54,6 +54,10 @@ pub fn run() {
             // otros_ingresos
             // reportes
             // respaldo
+            commands::respaldo::respaldo_config_obtener,
+            commands::respaldo::respaldo_config_guardar,
+            commands::respaldo::respaldo_ejecutar,
+            commands::respaldo::respaldo_estado,
         ])
         .run(tauri::generate_context!())
         .expect("error al iniciar Mundo Azul");

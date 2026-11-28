@@ -4,10 +4,10 @@
 
 **Blocked by:** 19
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Con una carpeta válida, cerrar crea un archivo de respaldo nuevo.
-- [ ] Con una carpeta inexistente, la aplicación cierra igual y el error queda registrado.
-- [ ] Al vencer el tiempo límite la aplicación cierra sin corromper la base.
-- [ ] No hay reentrada: un segundo intento de cierre durante el respaldo no inicia otro.
+- [x] Con una carpeta válida, cerrar crea un archivo de respaldo nuevo.
+- [x] Con una carpeta inexistente, la aplicación cierra igual y el error queda registrado.
+- [x] Al vencer el tiempo límite la aplicación cierra sin corromper la base.
+- [x] No hay reentrada: un segundo intento de cierre durante el respaldo no inicia otro.
 - [ ] Verificación manual en Windows: cerrar con una carpeta válida y con una inexistente.

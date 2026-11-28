@@ -173,3 +173,25 @@ fn la_rotacion_conserva_exactamente_las_n_versiones_mas_recientes() {
         ]
     );
 }
+
+#[test]
+fn un_temporal_de_un_respaldo_cortado_se_limpia_en_el_siguiente_respaldo() {
+    let conn = comun::base();
+    let dir = tempfile::tempdir().unwrap();
+    backup::config_guardar(&conn, dir.path().to_str().unwrap(), 30).unwrap();
+    // Lo que deja un respaldo al cerrar cortado por el tiempo límite.
+    std::fs::write(
+        dir.path().join("mundoazul-20260314-180000.sqlite.tmp"),
+        "a medias",
+    )
+    .unwrap();
+    // Un archivo ajeno con extensión .tmp no se toca.
+    std::fs::write(dir.path().join("otro.tmp"), "no borrar").unwrap();
+
+    backup::ejecutar(&conn, t("2026-03-15 09:00:00")).unwrap();
+
+    assert_eq!(
+        archivos(dir.path()),
+        ["mundoazul-20260315-090000.sqlite", "otro.tmp"]
+    );
+}

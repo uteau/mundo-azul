@@ -4,13 +4,13 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Las categorías luz, agua y bencina existen desde la primera migración y están marcadas como fijas.
-- [ ] Se valida monto > 0 y categoría obligatoria.
-- [ ] Se puede crear una categoría desde el formulario y renombrarla; una sin costos se puede eliminar y una con costos solo se desactiva.
-- [ ] Las categorías fijas no se eliminan ni se renombran, pero se pueden desactivar.
-- [ ] Un costo con fecha posterior a hoy se rechaza.
-- [ ] El selector creable es un componente reutilizable.
-- [ ] El listado filtra por rango y categoría con un total correcto (prueba).
-- [ ] Se pueden editar y eliminar costos, con confirmación.
+- [x] Las categorías luz, agua y bencina existen desde la primera migración y están marcadas como fijas.
+- [x] Se valida monto > 0 y categoría obligatoria.
+- [x] Se puede crear una categoría desde el formulario y renombrarla; una sin costos se puede eliminar y una con costos solo se desactiva.
+- [x] Las categorías fijas no se eliminan ni se renombran, pero se pueden desactivar.
+- [x] Un costo con fecha posterior a hoy se rechaza.
+- [x] El selector creable es un componente reutilizable.
+- [x] El listado filtra por rango y categoría con un total correcto (prueba).
+- [x] Se pueden editar y eliminar costos, con confirmación.

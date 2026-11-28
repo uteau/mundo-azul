@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { CatalogoEditor } from "../../components/CatalogoEditor";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CreatableSelect } from "../../components/CreatableSelect";
+import { DateInput } from "../../components/DateInput";
 import { EmptyState } from "../../components/EmptyState";
-import { FechaInput } from "../../components/FechaInput";
+import { MoneyInput } from "../../components/MoneyInput";
 import { PageHeader } from "../../components/PageHeader";
 import { RangoFiltro } from "../../components/RangoFiltro";
 import { AppError } from "../../lib/api";
-import { confirmar } from "../../lib/confirmar";
 import { rangoDeAtajo, type Rango } from "../../lib/dates";
 import { formatearFecha, formatearMonto, hoyISO } from "../../lib/format";
 import { mostrarToast } from "../../lib/toast";
@@ -26,27 +27,43 @@ export function CostosPage() {
   // `undefined`: formulario cerrado; `null`: costo nuevo.
   const [editando, setEditando] = useState<Costo | null | undefined>(undefined);
   const [verCategorias, setVerCategorias] = useState(false);
+  const [porEliminar, setPorEliminar] = useState<Costo | null>(null);
 
   const categorias = useCategoriasCosto();
   const acciones = useCategoriasCostoAcciones();
   const listado = useCostos({ ...rango, categoria_id: categoriaId });
   const eliminar = useCostoEliminar();
 
-  async function alEliminar(c: Costo) {
-    const ok = await confirmar(
-      `¿Eliminar el costo de ${formatearMonto(c.monto)} (${c.categoria_nombre}) del ${formatearFecha(c.fecha)}?`,
-    );
-    if (!ok) return;
+  function alEliminar() {
+    if (!porEliminar) return;
+    const c = porEliminar;
     eliminar.mutate(c.id, {
       onSuccess: () => {
         mostrarToast("Costo eliminado.", "exito");
         if (editando?.id === c.id) setEditando(undefined);
       },
+      onSettled: () => setPorEliminar(null),
     });
   }
 
   return (
     <>
+      <ConfirmDialog
+        abierto={porEliminar !== null}
+        titulo="Eliminar costo"
+        textoConfirmar="Eliminar"
+        peligro
+        ocupado={eliminar.isPending}
+        onConfirmar={alEliminar}
+        onCancelar={() => setPorEliminar(null)}
+      >
+        {porEliminar && (
+          <p>
+            ¿Eliminar el costo de {formatearMonto(porEliminar.monto)} ({porEliminar.categoria_nombre}) del{" "}
+            {formatearFecha(porEliminar.fecha)}?
+          </p>
+        )}
+      </ConfirmDialog>
       <PageHeader titulo="Costos">
         <button
           type="button"
@@ -132,7 +149,7 @@ export function CostosPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void alEliminar(c)}
+                    onClick={() => setPorEliminar(c)}
                     className="rounded px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
                   >
                     Eliminar
@@ -164,7 +181,7 @@ function CostoForm({ costo, onCerrar }: { costo: Costo | null; onCerrar: () => v
 
   const [fecha, setFecha] = useState<FechaISO | null>(costo?.fecha ?? hoyISO());
   const [categoriaId, setCategoriaId] = useState<number | null>(costo?.categoria_id ?? null);
-  const [monto, setMonto] = useState(costo ? String(costo.monto) : "");
+  const [monto, setMonto] = useState<number | null>(costo?.monto ?? null);
   const [descripcion, setDescripcion] = useState(costo?.descripcion ?? "");
   const [errores, setErrores] = useState<Record<string, string>>({});
 
@@ -173,17 +190,16 @@ function CostoForm({ costo, onCerrar }: { costo: Costo | null; onCerrar: () => v
     const locales: Record<string, string> = {};
     if (!fecha) locales.fecha = "Escriba la fecha de pago (dd-mm-aaaa).";
     if (categoriaId === null) locales.categoria_id = "Elija una categoría.";
-    const pesos = Number(monto);
-    if (!Number.isInteger(pesos) || pesos <= 0) locales.monto = "El monto debe ser un entero mayor que cero.";
+    if (!monto || monto <= 0) locales.monto = "El monto debe ser mayor que cero.";
     setErrores(locales);
-    if (Object.keys(locales).length > 0 || !fecha) return;
+    if (Object.keys(locales).length > 0 || !fecha || !monto) return;
 
     guardar.mutate(
       {
         id: costo?.id ?? null,
         fecha,
         categoria_id: categoriaId,
-        monto: pesos,
+        monto,
         descripcion: descripcion.trim() || null,
       },
       {
@@ -203,7 +219,7 @@ function CostoForm({ costo, onCerrar }: { costo: Costo | null; onCerrar: () => v
       <h2 className="mb-3 font-semibold">{costo ? "Editar costo" : "Nuevo costo"}</h2>
       <div className="grid grid-cols-[auto_1fr_auto] gap-4">
         <Campo etiqueta="Fecha de pago" htmlFor="costo-fecha" error={errores.fecha}>
-          <FechaInput id="costo-fecha" value={fecha} onChange={setFecha} invalido={!!errores.fecha} />
+          <DateInput id="costo-fecha" valor={fecha} onChange={setFecha} className={errores.fecha ? "border-red-500" : ""} />
         </Campo>
         <Campo etiqueta="Categoría" htmlFor="costo-categoria" error={errores.categoria_id}>
           <CreatableSelect
@@ -217,16 +233,11 @@ function CostoForm({ costo, onCerrar }: { costo: Costo | null; onCerrar: () => v
           />
         </Campo>
         <Campo etiqueta="Monto ($)" htmlFor="costo-monto" error={errores.monto}>
-          <input
+          <MoneyInput
             id="costo-monto"
-            type="number"
-            min={1}
-            step={1}
-            className={`w-36 rounded-md border px-3 py-2 text-right text-sm ${
-              errores.monto ? "border-red-500" : "border-slate-300"
-            }`}
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
+            valor={monto}
+            onChange={setMonto}
+            className={`w-36 ${errores.monto ? "border-red-500" : ""}`}
           />
         </Campo>
         <div className="col-span-3">

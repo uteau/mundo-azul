@@ -338,7 +338,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 src/
   main.tsx, App.tsx, router.tsx
   lib/        api.ts, types.ts, format.ts (CLP, fechas), dates.ts (rangos y atajos)
-  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
+  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, CatalogoEditor, RangoFiltro, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
   features/
     servicios/      api.ts, ServiciosPage.tsx, VigenciasEditor.tsx (precios, comisiones y sueldos)
     personal/       api.ts, PersonalPage.tsx, DiasTrabajadosPage.tsx, BonosPage.tsx
@@ -397,7 +397,7 @@ mundoazul/
       main.rs, lib.rs, error.rs, state.rs
       db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
       domain/    fecha (no futura), venta (cálculo y reparto de descuento), vigencia, periodo
-      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo)
+      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo), categorias.rs (reglas y SQL comunes de categorías de costo, de otro ingreso y motivos de descuento)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs
       commands/  un módulo por área

@@ -195,3 +195,27 @@ fn un_temporal_de_un_respaldo_cortado_se_limpia_en_el_siguiente_respaldo() {
         ["mundoazul-20260315-090000.sqlite", "otro.tmp"]
     );
 }
+
+#[test]
+fn si_la_rotacion_falla_el_respaldo_creado_cuenta_como_exito_y_trae_un_aviso() {
+    let conn = comun::base();
+    let dir = tempfile::tempdir().unwrap();
+    backup::config_guardar(&conn, dir.path().to_str().unwrap(), 1).unwrap();
+    // Una versión vieja que no se puede borrar (una carpeta con nombre de respaldo).
+    std::fs::create_dir(dir.path().join("mundoazul-20260101-000000.sqlite")).unwrap();
+
+    let resultado = backup::ejecutar(&conn, t("2026-03-15 09:00:00")).unwrap();
+
+    assert_eq!(
+        resultado.archivo,
+        dir.path()
+            .join("mundoazul-20260315-090000.sqlite")
+            .to_string_lossy()
+    );
+    assert!(std::path::Path::new(&resultado.archivo).is_file());
+    let aviso = resultado.aviso.expect("aviso de la rotación");
+    assert!(aviso.contains("versiones antiguas"), "{aviso}");
+    let estado = backup::estado(&conn).unwrap();
+    assert_eq!(estado.ultimo_ok, Some(t("2026-03-15 09:00:00")));
+    assert_eq!(estado.ultimo_error, None);
+}

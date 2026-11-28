@@ -33,6 +33,9 @@ pub struct ResultadoRespaldo {
     /// Ruta completa del archivo creado.
     pub archivo: String,
     pub fecha: NaiveDateTime,
+    /// Problema que no impidió el respaldo, p. ej. que no se pudieron borrar
+    /// las versiones antiguas; se reintenta en el próximo respaldo.
+    pub aviso: Option<String>,
 }
 
 /// Último intento fallido, con el mensaje que vio (o verá) el administrador.
@@ -167,11 +170,18 @@ fn respaldar(conn: &Connection, ahora: NaiveDateTime) -> AppResult<ResultadoResp
         let _ = std::fs::remove_file(&temporal);
     }
     copiada?;
-    rotar(&carpeta, max_versiones(conn)?)?;
+    // El respaldo ya existe: un fallo al rotar no lo vuelve fallido.
+    let aviso = max_versiones(conn)
+        .and_then(|max| rotar(&carpeta, max))
+        .err()
+        .map(|e| {
+            format!("El respaldo se creó, pero no se pudieron borrar las versiones antiguas: {e}")
+        });
 
     Ok(ResultadoRespaldo {
         archivo: destino.to_string_lossy().into_owned(),
         fecha: ahora,
+        aviso,
     })
 }
 

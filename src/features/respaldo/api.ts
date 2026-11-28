@@ -26,6 +26,8 @@ export interface EstadoRespaldo {
 export interface ResultadoRespaldo {
   archivo: string;
   fecha: FechaHoraISO;
+  /** Problema que no impidió el respaldo (p. ej. no se borraron versiones antiguas). */
+  aviso: string | null;
 }
 
 /** `2026-03-15T14:30:05` → `15-03-2026 14:30`. */
@@ -62,7 +64,10 @@ export function useRespaldarAhora() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: respaldoEjecutar,
-    onSuccess: (r) => mostrarToast(`Respaldo creado: ${r.archivo}`, "exito"),
+    onSuccess: (r) =>
+      r.aviso
+        ? mostrarToast(`Respaldo creado: ${r.archivo}. ${r.aviso}`, "error", 10000)
+        : mostrarToast(`Respaldo creado: ${r.archivo}`, "exito"),
     // Un fallo también cambia el estado (queda registrado).
     onSettled: () => qc.invalidateQueries({ queryKey: ["respaldo"] }),
   });

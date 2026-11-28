@@ -2,6 +2,7 @@
 //! transacción), y `hoy: NaiveDate` cuando valida fechas futuras. Devuelve
 //! `AppResult<T>`. El SQL de cada área vive en su módulo.
 
+pub mod categorias;
 pub mod costos;
 pub mod dia;
 pub mod otros_ingresos;

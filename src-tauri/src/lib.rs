@@ -58,6 +58,13 @@ pub fn run() {
             commands::costos::costo_guardar,
             commands::costos::costo_eliminar,
             // otros_ingresos
+            commands::otros_ingresos::categorias_otro_ingreso_listar,
+            commands::otros_ingresos::categoria_otro_ingreso_guardar,
+            commands::otros_ingresos::categoria_otro_ingreso_set_activa,
+            commands::otros_ingresos::categoria_otro_ingreso_eliminar,
+            commands::otros_ingresos::otros_ingresos_listar,
+            commands::otros_ingresos::otro_ingreso_guardar,
+            commands::otros_ingresos::otro_ingreso_eliminar,
             // reportes
             // respaldo
             commands::respaldo::respaldo_config_obtener,

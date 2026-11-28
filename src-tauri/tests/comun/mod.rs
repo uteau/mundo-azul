@@ -91,3 +91,40 @@ pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &st
     )
     .unwrap()
 }
+
+// Registros de una persona dada (ticket 03), con SQL directo y temporales:
+// reemplázalos por las funciones del día (07) y de bonos (08) cuando existan.
+
+/// Una asignación de una persona de un servicio nuevo al guía `guia_id`.
+pub fn registrar_asignacion_de_guia_sql(conn: &Connection, guia_id: i64, fecha: &str) {
+    conn.execute(
+        "INSERT INTO servicio (nombre) VALUES ('Servicio de prueba ' || ?1)",
+        [guia_id],
+    )
+    .unwrap();
+    let servicio = conn.last_insert_rowid();
+    conn.execute(
+        "INSERT INTO asignacion (fecha, guia_id, servicio_id, cantidad, comision)
+         VALUES (?1, ?2, ?3, 1, 8000)",
+        rusqlite::params![fecha, guia_id, servicio],
+    )
+    .unwrap();
+}
+
+/// Un bono de 5.000 a `personal_id` en `fecha` (ISO).
+pub fn registrar_bono_sql(conn: &Connection, personal_id: i64, fecha: &str) {
+    conn.execute(
+        "INSERT INTO bono (personal_id, fecha, monto) VALUES (?1, ?2, 5000)",
+        rusqlite::params![personal_id, fecha],
+    )
+    .unwrap();
+}
+
+/// Un día trabajado de 30.000 de `personal_id` en `fecha` (ISO).
+pub fn registrar_dia_trabajado_sql(conn: &Connection, personal_id: i64, fecha: &str) {
+    conn.execute(
+        "INSERT INTO dia_trabajado (personal_id, fecha, monto) VALUES (?1, ?2, 30000)",
+        rusqlite::params![personal_id, fecha],
+    )
+    .unwrap();
+}

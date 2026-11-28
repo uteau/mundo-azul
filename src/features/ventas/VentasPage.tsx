@@ -1,21 +1,20 @@
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { DateInput } from "../../components/DateInput";
 import { EmptyState } from "../../components/EmptyState";
 import { PageHeader } from "../../components/PageHeader";
-import { formatearFecha, formatearMonto, hoyISO } from "../../lib/format";
+import { RangoFiltro } from "../../components/RangoFiltro";
+import { rangoDeAtajo } from "../../lib/dates";
+import { formatearFecha, formatearMonto } from "../../lib/format";
 import { mostrarToast } from "../../lib/toast";
 import { useServicios } from "../servicios/api";
 import { useVentaEliminar, useVentas, type FiltrosVentas, type Venta } from "./api";
 import { VentaForm } from "./VentaForm";
 
-const inicioDeMes = () => `${hoyISO().slice(0, 8)}01`;
 const detalle = (v: Venta) => v.items.map((i) => `${i.servicio_nombre} × ${i.cantidad}`).join(", ");
 
 export function VentasPage() {
   const [filtros, setFiltros] = useState<FiltrosVentas>(() => ({
-    desde: inicioDeMes(),
-    hasta: null,
+    ...rangoDeAtajo("este_mes"),
     servicio_id: null,
   }));
   // `undefined`: sin formulario; `null`: venta nueva; una venta: editarla.
@@ -68,16 +67,12 @@ export function VentasPage() {
         <VentaForm key={formulario?.id ?? "nueva"} venta={formulario} onCerrar={() => setFormulario(undefined)} />
       )}
 
-      <div className="mb-4 flex flex-wrap items-end gap-3 text-xs text-slate-500">
-        <label className="flex flex-col gap-1">
-          Desde
-          <DateInput valor={filtros.desde} onChange={(desde) => setFiltros((f) => ({ ...f, desde }))} />
-        </label>
-        <label className="flex flex-col gap-1">
-          Hasta
-          <DateInput valor={filtros.hasta} onChange={(hasta) => setFiltros((f) => ({ ...f, hasta }))} />
-        </label>
-        <label className="flex flex-col gap-1">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <RangoFiltro
+          value={{ desde: filtros.desde, hasta: filtros.hasta }}
+          onChange={(r) => setFiltros((f) => ({ ...f, ...r }))}
+        />
+        <label className="flex items-center gap-1 text-sm text-slate-600">
           Servicio
           <select
             value={filtros.servicio_id ?? ""}

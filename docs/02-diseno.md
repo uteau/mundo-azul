@@ -307,7 +307,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 
 | Módulo | Comandos |
 |---|---|
-| servicios | `servicios_listar`, `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
+| servicios | `servicios_listar(incluir_inactivos)` (con precio y comisión vigentes hoy), `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
 | personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])`, `dia_trabajado_actualizar`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
 | ventas | `ventas_listar(filtros)`, `venta_obtener(id)`, `venta_guardar(VentaInput)` (venta + ítems en una transacción), `venta_eliminar(id)`, `venta_calcular(VentaInput)` (previsualización), `motivos_listar`, `motivo_guardar`, `motivo_set_activo`, `motivo_eliminar` |
 | dia | `dia_obtener(fecha)` → `{ ventas, bucearon_por_servicio, asignaciones, descuadres, dias_trabajados, bonos }`, `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción), `dias_descuadrados(rango)` |
@@ -338,7 +338,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 src/
   main.tsx, App.tsx, router.tsx
   lib/        api.ts, types.ts, format.ts (CLP, fechas), dates.ts (rangos y atajos)
-  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
+  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, CatalogoEditor, RangoFiltro, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
   features/
     servicios/      api.ts, ServiciosPage.tsx, VigenciasEditor.tsx (precios, comisiones y sueldos)
     personal/       api.ts, PersonalPage.tsx, DiasTrabajadosPage.tsx, BonosPage.tsx
@@ -397,7 +397,7 @@ mundoazul/
       main.rs, lib.rs, error.rs, state.rs
       db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
       domain/    fecha (no futura), venta (cálculo y reparto de descuento), vigencia, periodo
-      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL)
+      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo), categorias.rs (reglas y SQL comunes de categorías de costo, de otro ingreso y motivos de descuento)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs
       commands/  un módulo por área

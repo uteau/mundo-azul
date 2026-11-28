@@ -319,11 +319,11 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 ## 5. Respaldo
 
 1. **Destino**: carpeta elegida con el diálogo nativo (`tauri-plugin-dialog`), guardada en `configuracion`.
-2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia y `rename` al nombre final.
-3. **Rotación**: listar `mundoazul-*.sqlite`, ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30).
+2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia, `journal_mode = DELETE` (un solo archivo, sin `-wal`) y `rename` al nombre final. Una carpeta vacía o inexistente se rechaza antes de crear nada; si algo falla después, se borra el `.tmp`. Todo vive en `backup::ejecutar(conn, ahora)`, que usan el botón y el cierre.
+3. **Rotación**: listar los archivos con nombre exacto `mundoazul-AAAAMMDD-HHMMSS.sqlite` (otros archivos de la carpeta no se tocan), ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30).
 4. **Al cerrar**: `WindowEvent::CloseRequested` → `api.prevent_close()` → overlay "Respaldando…" → respaldo en un hilo → `app.exit(0)` con éxito o fallo (RNF-09). Timeout de 30 s, sin reentrada.
-5. **Estado**: `backup.ultimo_ok` / `backup.ultimo_error`; la barra lateral muestra "Último respaldo: hace 2 h" o un aviso en rojo.
-6. **Restauración**: manual (cerrar la app y copiar el respaldo sobre `mundoazul.sqlite` en AppData).
+5. **Estado**: `ejecutar` registra `backup.ultimo_ok` (fecha y hora ISO) en cada éxito y borra `backup.ultimo_error`; en cada fallo guarda `backup.ultimo_error` como JSON `{fecha, mensaje}` y conserva el último éxito. La barra lateral muestra "Último respaldo: dd-mm-aaaa hh:mm", un aviso en rojo si el último intento falló y otro si no hay carpeta configurada.
+6. **Restauración**: manual, guía en [`restaurar-respaldo.md`](restaurar-respaldo.md) (también en la pantalla Respaldo).
 
 ## 5.1 Datos iniciales y datos históricos
 

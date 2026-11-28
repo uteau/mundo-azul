@@ -4,9 +4,9 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pruebas con directorio temporal: se crea un archivo con fecha y hora en el nombre, y la rotación conserva exactamente N.
-- [ ] Una carpeta inexistente devuelve error, no daña la base principal y no deja un archivo temporal.
-- [ ] El estado (último éxito, último error, sin carpeta) se persiste y se muestra en la barra lateral.
-- [ ] Hay una guía escrita de restauración manual.
+- [x] Pruebas con directorio temporal: se crea un archivo con fecha y hora en el nombre, y la rotación conserva exactamente N.
+- [x] Una carpeta inexistente devuelve error, no daña la base principal y no deja un archivo temporal.
+- [x] El estado (último éxito, último error, sin carpeta) se persiste y se muestra en la barra lateral.
+- [x] Hay una guía escrita de restauración manual.

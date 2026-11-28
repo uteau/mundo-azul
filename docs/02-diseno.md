@@ -41,8 +41,7 @@
                                           ▼
 ┌──────────────────────────────── Backend Rust ────────────────────────────────────┐
 │ commands/   (capa delgada: deserializa, llama al servicio, mapea errores)        │
-│ services/   (reglas de negocio, validaciones, transacciones)                     │
-│ repo/       (SQL con rusqlite)                                                   │
+│ services/   (reglas de negocio, validaciones, transacciones y su SQL)            │
 │ reports/    (consultas agregadas del dashboard y remuneraciones)                 │
 │ backup/     (API de backup SQLite, rotación de versiones)                        │
 │ db/         (conexión, PRAGMAs, migraciones)                                     │
@@ -304,7 +303,7 @@ SELECT servicio_id, SUM(vendidas) AS bucearon, SUM(asignadas) AS asignadas FROM 
 
 ## 4. API de comandos Tauri
 
-Todos devuelven `Result<T, AppError>`. Los tipos se espejan en `src/lib/types.ts`.
+Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto a su envoltorio en `src/features/<área>/api.ts`; `src/lib/types.ts` solo tiene los compartidos (`AppErrorData`, `FechaISO`).
 
 | Módulo | Comandos |
 |---|---|
@@ -396,13 +395,13 @@ mundoazul/
   src-tauri/
     src/
       main.rs, lib.rs, error.rs, state.rs
-      db/        mod.rs, migrations/ (001_inicial.sql, 002_vistas.sql), datos_iniciales.rs
-      domain/    venta (cálculo y reparto de descuento), vigencia, periodo
-      repo/      un módulo por agregado
-      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs
+      db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
+      domain/    fecha (no futura), venta (cálculo y reparto de descuento), vigencia, periodo
+      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs
       commands/  un módulo por área
+    tests/       pruebas de la costura de servicio, un archivo por área; comun/ es el arnés
     tauri.conf.json, Cargo.toml
   package.json, vite.config.ts, tailwind config
 ```

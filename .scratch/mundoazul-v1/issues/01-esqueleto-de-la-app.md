@@ -4,14 +4,14 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] La aplicación abre una ventana con la barra lateral y una ruta por sección.
-- [ ] Al iniciar se crea la base en la carpeta de datos de la aplicación (nunca en la carpeta de respaldo), en modo WAL y con claves foráneas activas.
-- [ ] Las migraciones son versionadas y existe una prueba que las aplica sobre una base en memoria.
-- [ ] Un error de dominio devuelto por un comando llega al frontend como mensaje legible en un toast.
-- [ ] Existen utilidades de formato: fechas dd-mm-aaaa y montos en pesos sin decimales con separador de miles.
-- [ ] La migración inicial crea todas las tablas y vistas del diseño, incluidas la comisión de la asignación (ADR-0003), un único dueño y un ítem por servicio en cada venta.
-- [ ] Hay al menos una prueba de ejemplo en la costura de servicio que sirve de patrón para el resto.
-- [ ] Las funciones de servicio reciben la fecha de hoy como parámetro, para poder probar el rechazo de fechas futuras.
-- [ ] Hay un `.gitignore` que deja fuera dependencias, compilados, el archivo real de datos iniciales y los datos históricos.
+- [x] La aplicación abre una ventana con la barra lateral y una ruta por sección.
+- [x] Al iniciar se crea la base en la carpeta de datos de la aplicación (nunca en la carpeta de respaldo), en modo WAL y con claves foráneas activas.
+- [x] Las migraciones son versionadas y existe una prueba que las aplica sobre una base en memoria.
+- [x] Un error de dominio devuelto por un comando llega al frontend como mensaje legible en un toast.
+- [x] Existen utilidades de formato: fechas dd-mm-aaaa y montos en pesos sin decimales con separador de miles.
+- [x] La migración inicial crea todas las tablas y vistas del diseño, incluidas la comisión de la asignación (ADR-0003), un único dueño y un ítem por servicio en cada venta.
+- [x] Hay al menos una prueba de ejemplo en la costura de servicio que sirve de patrón para el resto.
+- [x] Las funciones de servicio reciben la fecha de hoy como parámetro, para poder probar el rechazo de fechas futuras.
+- [x] Hay un `.gitignore` que deja fuera dependencias, compilados, el archivo real de datos iniciales y los datos históricos.

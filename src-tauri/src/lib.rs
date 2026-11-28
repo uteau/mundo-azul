@@ -1,0 +1,49 @@
+//! Backend de Mundo Azul.
+//!
+//! Capas: `commands` (envoltorios delgados de Tauri) → `services` (reglas de
+//! negocio, validaciones, transacciones y su SQL) → SQLite. `domain` tiene
+//! cálculos puros y `reports` las consultas agregadas. Las pruebas llaman a
+//! `services` y `reports` sobre `db::abrir_en_memoria()`.
+
+pub mod backup;
+pub mod commands;
+pub mod db;
+pub mod domain;
+pub mod error;
+pub mod reports;
+pub mod services;
+pub mod state;
+
+use tauri::Manager;
+
+pub use error::{AppError, AppResult};
+
+const ARCHIVO_BASE: &str = "mundoazul.sqlite";
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            // La base vive en la carpeta de datos de la aplicación, nunca en la
+            // carpeta de respaldo (RNF-08).
+            let ruta = app.path().app_data_dir()?.join(ARCHIVO_BASE);
+            let conn = db::abrir(&ruta)?;
+            app.manage(state::AppState::new(conn));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            // Un bloque por módulo de `commands`; agrega cada comando en su bloque.
+            // servicios
+            // personal
+            // ventas
+            // dia
+            // costos
+            commands::costos::categorias_costo_listar,
+            // otros_ingresos
+            // reportes
+            // respaldo
+        ])
+        .run(tauri::generate_context!())
+        .expect("error al iniciar Mundo Azul");
+}

@@ -1,0 +1,20 @@
+# Dependencias y compilados
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# Bases de datos locales
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# Datos reales: el repositorio solo versiona el ejemplo ficticio (D-20, D-21)
+src-tauri/datos/datos-iniciales.json
+datos-historicos/
+
+# Editor y sistema
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+*.log

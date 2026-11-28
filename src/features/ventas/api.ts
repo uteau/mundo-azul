@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { llamar, mensajeDeError } from "../../lib/api";
 import type { FechaISO } from "../../lib/types";
+import type { ElementoCatalogo } from "../../components/CreatableSelect";
+
+/** `services::categorias::Categoria`: motivo de descuento (RN-14). */
+export type MotivoDescuento = ElementoCatalogo;
 
 /** Montos derivados de una venta: nunca se guardan (D-13). */
 export interface Montos {
@@ -29,6 +33,9 @@ export interface Venta {
   id: number;
   fecha: FechaISO;
   nota: string | null;
+  descuento: number;
+  motivo_descuento_id: number | null;
+  motivo_descuento_nombre: string | null;
   items: VentaItem[];
   montos: Montos;
 }
@@ -48,11 +55,16 @@ export interface VentaInput {
   fecha: FechaISO;
   nota: string | null;
   items: ItemInput[];
+  /** Pesos sobre lo que pagan quienes bucearon (0 ≤ descuento ≤ bruto, RN-12/13). */
+  descuento: number;
+  /** Obligatorio si y solo si `descuento > 0` (RN-14). */
+  motivo_descuento_id: number | null;
 }
 
 /** Resultado de `venta_calcular`: lo que se guardaría, para el resumen en vivo. */
 export interface VentaCalculada {
   items: VentaItem[];
+  motivo_descuento_id: number | null;
   montos: Montos;
   /** Al editar cambió la fecha: todos los ítems toman el precio vigente a la nueva fecha. */
   precios_por_cambio_de_fecha: boolean;
@@ -64,6 +76,8 @@ export interface FiltrosVentas {
   servicio_id: number | null;
   /** `true`: solo con inasistencias; `false`: solo sin; `null`: todas. */
   con_inasistencias: boolean | null;
+  /** `true`: solo con descuento; `false`: solo sin; `null`: todas. */
+  con_descuento: boolean | null;
 }
 
 export const ventasListar = (filtros: FiltrosVentas) => llamar<Venta[]>("ventas_listar", { filtros });
@@ -123,4 +137,35 @@ export function useVentaCalculo(input: VentaInput | null) {
   }, [clave]);
 
   return estado;
+}
+
+export const motivosListar = () => llamar<MotivoDescuento[]>("motivos_listar");
+export const motivoGuardar = (id: number | null, nombre: string) =>
+  llamar<MotivoDescuento>("motivo_guardar", { id, nombre });
+export const motivoSetActivo = (id: number, activo: boolean) =>
+  llamar<MotivoDescuento>("motivo_set_activo", { id, activo });
+export const motivoEliminar = (id: number) => llamar<void>("motivo_eliminar", { id });
+
+/** Bajo `['ventas']`: guardar una venta refresca su `en_uso`. */
+export function useMotivos() {
+  return useQuery({ queryKey: ["ventas", "motivos"], queryFn: motivosListar });
+}
+
+/** Operaciones sobre los motivos, en la forma que piden `CreatableSelect` y `CatalogoEditor`. */
+export function useMotivosAcciones() {
+  const qc = useQueryClient();
+  const conInvalidar =
+    <A extends unknown[], R>(f: (...a: A) => Promise<R>) =>
+    async (...a: A) => {
+      const r = await f(...a);
+      void qc.invalidateQueries({ queryKey: ["ventas"] });
+      void qc.invalidateQueries({ queryKey: ["reportes"] });
+      return r;
+    };
+  return {
+    crear: conInvalidar((nombre: string) => motivoGuardar(null, nombre)),
+    renombrar: conInvalidar((id: number, nombre: string) => motivoGuardar(id, nombre)),
+    setActiva: conInvalidar(motivoSetActivo),
+    eliminar: conInvalidar(motivoEliminar),
+  };
 }

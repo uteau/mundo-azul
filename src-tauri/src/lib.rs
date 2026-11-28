@@ -62,6 +62,10 @@ pub fn run() {
             commands::ventas::venta_calcular,
             commands::ventas::venta_guardar,
             commands::ventas::venta_eliminar,
+            commands::ventas::motivos_listar,
+            commands::ventas::motivo_guardar,
+            commands::ventas::motivo_set_activo,
+            commands::ventas::motivo_eliminar,
             // dia
             // costos
             commands::costos::categorias_costo_listar,

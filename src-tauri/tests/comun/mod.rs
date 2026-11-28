@@ -87,6 +87,7 @@ pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &st
                 cantidad,
                 ..Default::default()
             }],
+            ..Default::default()
         },
         hoy(),
     )

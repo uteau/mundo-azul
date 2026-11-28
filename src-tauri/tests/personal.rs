@@ -159,15 +159,15 @@ fn un_trabajador_no_puede_ser_dueno() {
 
 #[test]
 fn la_marca_de_dueno_no_cambia_en_un_guia_con_asignaciones_o_bonos() {
-    let conn = comun::base();
+    let mut conn = comun::base();
     let ana = crear(&conn, "Ana", Rol::Guia);
-    comun::registrar_asignacion_de_guia_sql(&conn, ana, "2026-03-01");
+    comun::asignar_servicio_nuevo(&mut conn, ana, "2026-03-01");
     let err = marcar_dueno(&conn, ana, "Ana", true).unwrap_err();
     assert_eq!(err.campo(), Some("es_dueno"));
 
     let carlos = crear(&conn, "Carlos", Rol::Guia);
     marcar_dueno(&conn, carlos, "Carlos", true).unwrap();
-    comun::registrar_asignacion_de_guia_sql(&conn, carlos, "2026-03-01");
+    comun::asignar_servicio_nuevo(&mut conn, carlos, "2026-03-01");
     let err = marcar_dueno(&conn, carlos, "Carlos", false).unwrap_err();
     assert_eq!(err.campo(), Some("es_dueno"));
 
@@ -305,7 +305,7 @@ fn una_persona_sin_registros_se_elimina_con_sus_sueldos() {
 fn una_persona_con_registros_no_se_elimina() {
     let mut conn = comun::base();
     let ana = crear(&conn, "Ana", Rol::Guia);
-    comun::registrar_asignacion_de_guia_sql(&conn, ana, "2026-03-01");
+    comun::asignar_servicio_nuevo(&mut conn, ana, "2026-03-01");
     let beto = crear(&conn, "Beto", Rol::Trabajador);
     comun::registrar_dia_trabajado_sql(&conn, beto, "2026-03-01");
     let carla = crear(&conn, "Carla", Rol::Trabajador);

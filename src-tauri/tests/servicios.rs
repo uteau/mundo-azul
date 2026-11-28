@@ -322,7 +322,7 @@ fn un_servicio_con_ventas_o_asignaciones_no_se_elimina_y_solo_se_puede_desactiva
     let asignado = crear(&conn, "Curso Open Water");
     comun::agregar_precio(&conn, vendido, "2026-01-01", 40000);
     comun::vender(&mut conn, vendido, 1, "2026-03-01");
-    comun::registrar_asignacion_sql(&conn, asignado, "2026-03-01");
+    comun::asignar_a_guia_nuevo(&mut conn, asignado, "2026-03-01");
 
     for id in [vendido, asignado] {
         let err = servicios::servicio_eliminar(&mut conn, id).unwrap_err();

@@ -23,23 +23,75 @@ pub fn hoy() -> NaiveDate {
     f("2026-03-15")
 }
 
-// Asignación con SQL directo porque el servicio del día (ticket 07) aún no
-// existe. Cuando exista, reemplázala por una llamada a esa función.
+// Asignaciones a través del servicio del día (ticket 07).
 
-/// Una asignación de una persona del servicio a un guía nuevo, en `fecha` (ISO).
-pub fn registrar_asignacion_sql(conn: &Connection, servicio_id: i64, fecha: &str) {
-    conn.execute(
-        "INSERT INTO personal (nombre, rol) VALUES ('Guía de prueba', 'guia')",
-        [],
+/// Agrega al día una asignación de `cantidad` personas del servicio al guía,
+/// conservando las que el día ya tenía. Usa la comisión vigente a la fecha.
+pub fn asignar(conn: &mut Connection, guia_id: i64, servicio_id: i64, cantidad: i64, fecha: &str) {
+    use mundoazul_lib::services::dia::{self, AsignacionInput};
+    let mut asignaciones: Vec<AsignacionInput> = dia::dia_obtener(conn, f(fecha))
+        .unwrap()
+        .asignaciones
+        .into_iter()
+        .map(|a| AsignacionInput {
+            guia_id: a.guia_id,
+            servicio_id: a.servicio_id,
+            cantidad: a.cantidad,
+        })
+        .collect();
+    asignaciones.push(AsignacionInput {
+        guia_id,
+        servicio_id,
+        cantidad,
+    });
+    dia::asignaciones_guardar(conn, f(fecha), &asignaciones, hoy()).unwrap();
+}
+
+/// Agrega una comisión de 8.000 vigente desde el 01-01-2026 al servicio.
+pub fn agregar_comision(conn: &Connection, servicio_id: i64) {
+    mundoazul_lib::services::servicios::comision_guardar(
+        conn,
+        servicio_id,
+        mundoazul_lib::domain::vigencia::VigenciaInput {
+            id: None,
+            vigente_desde: f("2026-01-01"),
+            valor: 8000,
+        },
     )
     .unwrap();
-    let guia = conn.last_insert_rowid();
-    conn.execute(
-        "INSERT INTO asignacion (fecha, guia_id, servicio_id, cantidad, comision)
-         VALUES (?1, ?2, ?3, 1, 8000)",
-        rusqlite::params![fecha, guia, servicio_id],
+}
+
+/// Una asignación de una persona del servicio (al que le agrega una comisión)
+/// a un guía nuevo, en `fecha` (ISO).
+pub fn asignar_a_guia_nuevo(conn: &mut Connection, servicio_id: i64, fecha: &str) {
+    use mundoazul_lib::services::personal::{self, PersonaInput, Rol};
+    let guia = personal::personal_guardar(
+        conn,
+        PersonaInput {
+            id: None,
+            nombre: "Guía de prueba".into(),
+            rol: Rol::Guia,
+            es_dueno: false,
+        },
     )
     .unwrap();
+    agregar_comision(conn, servicio_id);
+    asignar(conn, guia, servicio_id, 1, fecha);
+}
+
+/// Una asignación de una persona de un servicio nuevo (con comisión) al guía
+/// `guia_id`, en `fecha` (ISO).
+pub fn asignar_servicio_nuevo(conn: &mut Connection, guia_id: i64, fecha: &str) {
+    let servicio = mundoazul_lib::services::servicios::servicio_guardar(
+        conn,
+        mundoazul_lib::services::servicios::ServicioInput {
+            id: None,
+            nombre: format!("Servicio de prueba {guia_id}"),
+        },
+    )
+    .unwrap();
+    agregar_comision(conn, servicio);
+    asignar(conn, guia_id, servicio, 1, fecha);
 }
 
 // Escenarios de catálogo y ventas.
@@ -94,23 +146,7 @@ pub fn vender(conn: &mut Connection, servicio_id: i64, cantidad: i64, fecha: &st
 }
 
 // Registros de una persona dada (ticket 03), con SQL directo y temporales:
-// reemplázalos por las funciones del día (07) y de bonos (08) cuando existan.
-
-/// Una asignación de una persona de un servicio nuevo al guía `guia_id`.
-pub fn registrar_asignacion_de_guia_sql(conn: &Connection, guia_id: i64, fecha: &str) {
-    conn.execute(
-        "INSERT INTO servicio (nombre) VALUES ('Servicio de prueba ' || ?1)",
-        [guia_id],
-    )
-    .unwrap();
-    let servicio = conn.last_insert_rowid();
-    conn.execute(
-        "INSERT INTO asignacion (fecha, guia_id, servicio_id, cantidad, comision)
-         VALUES (?1, ?2, ?3, 1, 8000)",
-        rusqlite::params![fecha, guia_id, servicio],
-    )
-    .unwrap();
-}
+// reemplázalos por las funciones de bonos y días trabajados (08) cuando existan.
 
 /// Un bono de 5.000 a `personal_id` en `fecha` (ISO).
 pub fn registrar_bono_sql(conn: &Connection, personal_id: i64, fecha: &str) {

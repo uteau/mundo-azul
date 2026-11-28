@@ -63,6 +63,9 @@ pub fn run() {
             commands::ventas::venta_guardar,
             commands::ventas::venta_eliminar,
             // dia
+            commands::dia::dia_obtener,
+            commands::dia::asignaciones_guardar,
+            commands::dia::dias_descuadrados,
             // costos
             commands::costos::categorias_costo_listar,
             commands::costos::categoria_costo_guardar,

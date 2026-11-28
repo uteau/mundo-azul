@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::error::AppResult;
 use crate::services::dia::{self, AsignacionInput, CuadreServicio, Dia, DiaDescuadrado};
 use crate::state::AppState;
@@ -19,7 +19,7 @@ pub fn asignaciones_guardar(
     fecha: NaiveDate,
     asignaciones: Vec<AsignacionInput>,
 ) -> AppResult<Vec<CuadreServicio>> {
-    dia::asignaciones_guardar(&mut *state.conn()?, fecha, &asignaciones, commands::hoy())
+    dia::asignaciones_guardar(&mut *state.conn()?, fecha, &asignaciones, reloj::hoy())
 }
 
 #[tauri::command]

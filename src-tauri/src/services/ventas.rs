@@ -21,9 +21,9 @@ const MOTIVOS: Catalogo = Catalogo {
     tiene_fija: false,
     tabla_registros: "venta",
     col_registro: "motivo_descuento_id",
-    el_elemento: "El motivo",
-    registros: "ventas",
-    falta: "Elija un motivo para el descuento.",
+    mensaje_el_elemento: "El motivo",
+    mensaje_registros: "ventas",
+    mensaje_falta: "Elija un motivo para el descuento.",
 };
 
 /// Todos los motivos de descuento, por nombre.

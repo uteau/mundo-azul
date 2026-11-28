@@ -30,12 +30,12 @@ pub struct Catalogo {
     /// Tabla de los registros que usan el catálogo y su clave foránea.
     pub tabla_registros: &'static str,
     pub col_registro: &'static str,
-    /// Para los mensajes: "La categoría", "El motivo".
-    pub el_elemento: &'static str,
-    /// Para los mensajes: "costos", "ventas".
-    pub registros: &'static str,
+    /// Fragmento de mensaje, sujeto de la frase: "La categoría", "El motivo".
+    pub mensaje_el_elemento: &'static str,
+    /// Fragmento de mensaje, los registros que lo usan: "costos", "ventas".
+    pub mensaje_registros: &'static str,
     /// Mensaje cuando el registro no trae elemento: "Elija una categoría."
-    pub falta: &'static str,
+    pub mensaje_falta: &'static str,
 }
 
 /// Elemento de un catálogo, igual para todos los catálogos.
@@ -66,7 +66,7 @@ pub fn obtener(conn: &Connection, cat: &Catalogo, id: i64) -> AppResult<Categori
     let sql = format!("{} WHERE c.id = ?1", select(cat));
     conn.query_row(&sql, [id], fila)
         .optional()?
-        .ok_or_else(|| AppError::no_encontrado(format!("{} no existe.", cat.el_elemento)))
+        .ok_or_else(|| AppError::no_encontrado(format!("{} no existe.", cat.mensaje_el_elemento)))
 }
 
 /// Crea (`id = None`) o renombra un elemento.
@@ -85,7 +85,7 @@ pub fn guardar(
         if actual.fija && actual.nombre != nombre {
             return Err(AppError::conflicto(format!(
                 "{} \"{}\" es fija y no se puede renombrar.",
-                cat.el_elemento, actual.nombre
+                cat.mensaje_el_elemento, actual.nombre
             )));
         }
     }
@@ -149,13 +149,13 @@ pub fn eliminar(conn: &Connection, cat: &Catalogo, id: i64) -> AppResult<()> {
     if actual.fija {
         return Err(AppError::conflicto(format!(
             "{} \"{}\" es fija y no se puede eliminar. Use «Desactivar».",
-            cat.el_elemento, actual.nombre
+            cat.mensaje_el_elemento, actual.nombre
         )));
     }
     if actual.en_uso {
         return Err(AppError::conflicto(format!(
             "{} \"{}\" tiene {} asociados y no se puede eliminar. Use «Desactivar».",
-            cat.el_elemento, actual.nombre, cat.registros
+            cat.mensaje_el_elemento, actual.nombre, cat.mensaje_registros
         )));
     }
     conn.execute(&format!("DELETE FROM {} WHERE id = ?1", cat.tabla), [id])?;
@@ -172,7 +172,7 @@ pub fn validar_para_registro(
     id: Option<i64>,
     actual: Option<i64>,
 ) -> AppResult<i64> {
-    let id = id.ok_or_else(|| AppError::validacion(campo, cat.falta))?;
+    let id = id.ok_or_else(|| AppError::validacion(campo, cat.mensaje_falta))?;
     let elegido = obtener(conn, cat, id).map_err(|e| match e {
         AppError::NoEncontrado(m) => AppError::validacion(campo, m),
         otro => otro,

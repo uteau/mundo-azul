@@ -1,18 +1,12 @@
 //! Comandos Tauri de respaldo: envoltorios delgados sobre los servicios.
 
-use chrono::{NaiveDateTime, Timelike};
 use tauri::{Emitter, Manager, State, Window, WindowEvent};
 
 use crate::backup::cierre::{self, AccionCierre, GuardiaCierre};
 use crate::backup::{self, ConfigRespaldo, EstadoRespaldo, ResultadoRespaldo};
+use crate::commands::reloj;
 use crate::error::AppResult;
 use crate::state::AppState;
-
-/// Fecha y hora local al segundo, para el nombre y el estado del respaldo.
-pub fn ahora() -> NaiveDateTime {
-    let ahora = chrono::Local::now().naive_local();
-    ahora.with_nanosecond(0).unwrap_or(ahora)
-}
 
 #[tauri::command]
 pub fn respaldo_config_obtener(state: State<'_, AppState>) -> AppResult<ConfigRespaldo> {
@@ -30,7 +24,7 @@ pub fn respaldo_config_guardar(
 
 #[tauri::command]
 pub fn respaldo_ejecutar(state: State<'_, AppState>) -> AppResult<ResultadoRespaldo> {
-    backup::ejecutar(&*state.conn()?, ahora())
+    backup::ejecutar(&*state.conn()?, reloj::ahora())
 }
 
 #[tauri::command]
@@ -63,7 +57,7 @@ pub fn al_evento_de_ventana(window: &Window, event: &WindowEvent) {
                 let _ = cierre::con_tiempo_limite(cierre::TIEMPO_LIMITE, move || {
                     let estado = hilo.state::<AppState>();
                     let conn = estado.conn()?;
-                    cierre::respaldar_al_cerrar(&conn, ahora())
+                    cierre::respaldar_al_cerrar(&conn, reloj::ahora())
                 });
                 app.state::<GuardiaCierre>().respaldo_terminado();
                 app.exit(0);

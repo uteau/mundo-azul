@@ -2,7 +2,7 @@
 
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::error::AppResult;
 use crate::services::costos::{
     self, CategoriaCosto, Costo, CostoInput, FiltrosCostos, ListadoCostos,
@@ -47,7 +47,7 @@ pub fn costos_listar(
 
 #[tauri::command]
 pub fn costo_guardar(state: State<'_, AppState>, costo: CostoInput) -> AppResult<Costo> {
-    costos::costo_guardar(&*state.conn()?, &costo, commands::hoy())
+    costos::costo_guardar(&*state.conn()?, &costo, reloj::hoy())
 }
 
 #[tauri::command]

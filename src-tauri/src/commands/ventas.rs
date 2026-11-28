@@ -2,7 +2,7 @@
 
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::error::AppResult;
 use crate::services::ventas::{
     self, FiltrosVentas, MotivoDescuento, Venta, VentaCalculada, VentaInput,
@@ -21,12 +21,12 @@ pub fn venta_obtener(state: State<'_, AppState>, id: i64) -> AppResult<Venta> {
 
 #[tauri::command]
 pub fn venta_calcular(state: State<'_, AppState>, input: VentaInput) -> AppResult<VentaCalculada> {
-    ventas::venta_calcular(&*state.conn()?, &input, commands::hoy())
+    ventas::venta_calcular(&*state.conn()?, &input, reloj::hoy())
 }
 
 #[tauri::command]
 pub fn venta_guardar(state: State<'_, AppState>, input: VentaInput) -> AppResult<i64> {
-    ventas::venta_guardar(&mut *state.conn()?, input, commands::hoy())
+    ventas::venta_guardar(&mut *state.conn()?, input, reloj::hoy())
 }
 
 #[tauri::command]

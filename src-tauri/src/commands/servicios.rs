@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::domain::vigencia::{Vigencia, VigenciaInput};
 use crate::error::AppResult;
 use crate::services::servicios::{self, Servicio, ServicioInput};
@@ -14,7 +14,7 @@ pub fn servicios_listar(
     state: State<'_, AppState>,
     incluir_inactivos: bool,
 ) -> AppResult<Vec<Servicio>> {
-    servicios::servicios_listar(&*state.conn()?, incluir_inactivos, commands::hoy())
+    servicios::servicios_listar(&*state.conn()?, incluir_inactivos, reloj::hoy())
 }
 
 #[tauri::command]

@@ -2,7 +2,7 @@
 
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::error::AppResult;
 use crate::services::otros_ingresos::{
     self, CategoriaOtroIngreso, FiltrosOtrosIngresos, ListadoOtrosIngresos, OtroIngreso,
@@ -53,7 +53,7 @@ pub fn otro_ingreso_guardar(
     state: State<'_, AppState>,
     otro_ingreso: OtroIngresoInput,
 ) -> AppResult<OtroIngreso> {
-    otros_ingresos::otro_ingreso_guardar(&*state.conn()?, &otro_ingreso, commands::hoy())
+    otros_ingresos::otro_ingreso_guardar(&*state.conn()?, &otro_ingreso, reloj::hoy())
 }
 
 #[tauri::command]

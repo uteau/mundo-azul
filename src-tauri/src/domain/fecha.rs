@@ -8,7 +8,7 @@ use crate::error::{AppError, AppResult};
 /// ingresos no aceptan una fecha posterior a hoy. Las vigencias sí.
 ///
 /// `hoy` llega siempre como parámetro de la función de servicio (el comando lo
-/// toma del reloj con `commands::hoy()`), para que las pruebas fijen el día.
+/// toma del reloj con `commands::reloj::hoy()`), para que las pruebas fijen el día.
 pub fn no_futura(campo: &str, fecha: NaiveDate, hoy: NaiveDate) -> AppResult<()> {
     if fecha > hoy {
         return Err(AppError::validacion(

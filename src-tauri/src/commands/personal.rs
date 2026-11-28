@@ -3,7 +3,7 @@
 use chrono::NaiveDate;
 use tauri::State;
 
-use crate::commands;
+use crate::commands::reloj;
 use crate::domain::vigencia::{Vigencia, VigenciaInput};
 use crate::error::AppResult;
 use crate::services::personal::{
@@ -17,7 +17,7 @@ pub fn personal_listar(
     rol: Option<Rol>,
     incluir_inactivos: bool,
 ) -> AppResult<Vec<Persona>> {
-    personal::personal_listar(&*state.conn()?, rol, incluir_inactivos, commands::hoy())
+    personal::personal_listar(&*state.conn()?, rol, incluir_inactivos, reloj::hoy())
 }
 
 #[tauri::command]
@@ -70,7 +70,7 @@ pub fn dias_trabajados_registrar(
     fecha: NaiveDate,
     entradas: Vec<DiaTrabajadoInput>,
 ) -> AppResult<Vec<i64>> {
-    personal::dias_trabajados_registrar(&mut *state.conn()?, fecha, &entradas, commands::hoy())
+    personal::dias_trabajados_registrar(&mut *state.conn()?, fecha, &entradas, reloj::hoy())
 }
 
 #[tauri::command]
@@ -95,7 +95,7 @@ pub fn bonos_listar(
 
 #[tauri::command]
 pub fn bono_guardar(state: State<'_, AppState>, input: BonoInput) -> AppResult<i64> {
-    personal::bono_guardar(&*state.conn()?, input, commands::hoy())
+    personal::bono_guardar(&*state.conn()?, input, reloj::hoy())
 }
 
 #[tauri::command]

@@ -16,9 +16,9 @@ const CATEGORIAS: Catalogo = Catalogo {
     tiene_fija: true,
     tabla_registros: "costo",
     col_registro: "categoria_id",
-    el_elemento: "La categoría",
-    registros: "costos",
-    falta: "Elija una categoría.",
+    mensaje_el_elemento: "La categoría",
+    mensaje_registros: "costos",
+    mensaje_falta: "Elija una categoría.",
 };
 
 /// Todas las categorías, las fijas primero y luego por nombre.

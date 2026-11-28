@@ -3,7 +3,8 @@
 //! Ver docs/02-diseno.md.
 
 use chrono::NaiveDate;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSqlOutput, ValueRef};
+use rusqlite::{params, Connection, OptionalExtension, ToSql};
 use serde::{Deserialize, Serialize};
 
 use crate::domain::vigencia::{Vigencia, VigenciaInput};
@@ -26,12 +27,24 @@ impl Rol {
             Rol::Trabajador => "trabajador",
         }
     }
+}
 
-    fn desde_sql(s: &str) -> Rol {
-        if s == "guia" {
-            Rol::Guia
-        } else {
-            Rol::Trabajador
+impl ToSql for Rol {
+    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
+        Ok(self.sql().into())
+    }
+}
+
+/// Un valor desconocido en la columna `rol` es una falla de la base (error
+/// interno), no un trabajador.
+impl FromSql for Rol {
+    fn column_result(valor: ValueRef<'_>) -> FromSqlResult<Self> {
+        match valor.as_str()? {
+            "guia" => Ok(Rol::Guia),
+            "trabajador" => Ok(Rol::Trabajador),
+            otro => Err(FromSqlError::Other(
+                format!("rol desconocido «{otro}»").into(),
+            )),
         }
     }
 }
@@ -72,11 +85,11 @@ pub fn personal_listar(
          ORDER BY nombre COLLATE NOCASE",
     )?;
     let filas = stmt
-        .query_map(params![rol.map(Rol::sql), incluir_inactivos], |r| {
+        .query_map(params![rol, incluir_inactivos], |r| {
             Ok((
                 r.get::<_, i64>(0)?,
                 r.get::<_, String>(1)?,
-                r.get::<_, String>(2)?,
+                r.get::<_, Rol>(2)?,
                 r.get::<_, bool>(3)?,
                 r.get::<_, bool>(4)?,
             ))
@@ -85,7 +98,6 @@ pub fn personal_listar(
     filas
         .into_iter()
         .map(|(id, nombre, rol, es_dueno, activo)| {
-            let rol = Rol::desde_sql(&rol);
             let sueldo_hoy = match rol {
                 Rol::Trabajador => {
                     vigencias::vigente_opcional(conn, TipoVigencia::Sueldo, id, hoy)?
@@ -143,7 +155,7 @@ pub fn personal_guardar(conn: &Connection, input: PersonaInput) -> AppResult<i64
         None => {
             conn.execute(
                 "INSERT INTO personal (nombre, rol, es_dueno) VALUES (?1, ?2, ?3)",
-                params![nombre, input.rol.sql(), input.es_dueno],
+                params![nombre, input.rol, input.es_dueno],
             )?;
             Ok(conn.last_insert_rowid())
         }
@@ -261,7 +273,7 @@ fn leer(conn: &Connection, id: i64) -> AppResult<Fila> {
         |r| {
             Ok(Fila {
                 nombre: r.get(0)?,
-                rol: Rol::desde_sql(&r.get::<_, String>(1)?),
+                rol: r.get(1)?,
                 es_dueno: r.get(2)?,
                 activo: r.get(3)?,
             })
@@ -552,7 +564,7 @@ pub fn bonos_listar(
                 id: r.get(0)?,
                 personal_id: r.get(1)?,
                 personal_nombre: r.get(2)?,
-                rol: Rol::desde_sql(&r.get::<_, String>(3)?),
+                rol: r.get(3)?,
                 fecha: r.get(4)?,
                 monto: r.get(5)?,
                 nota: r.get(6)?,

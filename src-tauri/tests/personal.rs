@@ -327,3 +327,18 @@ fn una_persona_con_registros_no_se_elimina() {
         3
     );
 }
+
+#[test]
+fn un_rol_desconocido_en_la_base_es_un_error_interno_y_no_un_trabajador() {
+    let conn = comun::base();
+    // Solo una base dañada o editada a mano puede tenerlo.
+    conn.execute_batch(
+        "PRAGMA ignore_check_constraints = ON;
+         INSERT INTO personal (nombre, rol) VALUES ('Zoe', 'instructor');",
+    )
+    .unwrap();
+
+    let err = personal::personal_listar(&conn, None, true, comun::hoy()).unwrap_err();
+
+    assert_eq!(err.code(), "interno");
+}

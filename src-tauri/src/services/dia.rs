@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::domain::fecha;
 use crate::error::{AppError, AppResult};
-use crate::services::personal::{self, Bono, DiaTrabajado, TrabajadorDelDia};
+use crate::services::personal::{self, Bono, DiaTrabajado, Rol, TrabajadorDelDia};
 use crate::services::servicios;
 use crate::services::ventas::{self, FiltrosVentas, Venta};
 
@@ -178,7 +178,7 @@ struct Guia {
 
 /// RN-17: la persona existe y es guía.
 fn guia(conn: &Connection, id: i64) -> AppResult<Guia> {
-    let (nombre, rol, es_dueno, activo): (String, String, bool, bool) = conn
+    let (nombre, rol, es_dueno, activo): (String, Rol, bool, bool) = conn
         .query_row(
             "SELECT nombre, rol, es_dueno, activo FROM personal WHERE id = ?1",
             [id],
@@ -186,7 +186,7 @@ fn guia(conn: &Connection, id: i64) -> AppResult<Guia> {
         )
         .optional()?
         .ok_or_else(|| AppError::no_encontrado("La persona ya no existe."))?;
-    if rol != "guia" {
+    if rol != Rol::Guia {
         return Err(AppError::validacion(
             "guia_id",
             format!("«{nombre}» no es guía; solo los guías reciben asignaciones."),

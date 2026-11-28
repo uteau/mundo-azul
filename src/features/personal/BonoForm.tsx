@@ -1,7 +1,8 @@
 // Formulario de un bono (RF-09), compartido por la pantalla Día y el listado
 // de bonos. El dueño no se ofrece (RN-27); una persona desactivada solo
 // aparece si ya era la del bono que se edita (RN-44).
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
+import { Campo } from "../../components/Campo";
 import { DateInput } from "../../components/DateInput";
 import { MoneyInput } from "../../components/MoneyInput";
 import { AppError } from "../../lib/api";
@@ -117,27 +118,5 @@ export function BonoForm({ bono, fechaFija, onCerrar }: Props) {
         </button>
       </div>
     </form>
-  );
-}
-
-function Campo({
-  etiqueta,
-  htmlFor,
-  error,
-  children,
-}: {
-  etiqueta: string;
-  htmlFor: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-slate-600">
-        {etiqueta}
-      </label>
-      {children}
-      {error && <p className="text-xs text-red-600">{error}</p>}
-    </div>
   );
 }

@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
+import { Campo } from "../../components/Campo";
 import { CatalogoEditor } from "../../components/CatalogoEditor";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CreatableSelect } from "../../components/CreatableSelect";
@@ -268,27 +269,5 @@ function CostoForm({ costo, onCerrar }: { costo: Costo | null; onCerrar: () => v
         </button>
       </div>
     </form>
-  );
-}
-
-function Campo({
-  etiqueta,
-  htmlFor,
-  error,
-  children,
-}: {
-  etiqueta: string;
-  htmlFor: string;
-  error?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-xs font-medium text-slate-600">
-        {etiqueta}
-      </label>
-      {children}
-      {error && <p className="text-xs text-red-600">{error}</p>}
-    </div>
   );
 }

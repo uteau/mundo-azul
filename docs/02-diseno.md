@@ -396,7 +396,7 @@ mundoazul/
     src/
       main.rs, lib.rs, error.rs, state.rs
       db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
-      domain/    fecha (no futura), venta (cálculo y reparto de descuento), vigencia, periodo
+      domain/    fecha (no futura, rango de filtro), monto (mayor que cero), venta (cálculo y reparto de descuento), vigencia, periodo
       services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo), categorias.rs (reglas y SQL comunes de categorías de costo, de otro ingreso y motivos de descuento)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs

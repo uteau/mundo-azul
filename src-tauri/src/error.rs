@@ -68,6 +68,15 @@ impl AppError {
     }
 }
 
+/// Para el `map_err` de una consulta de un solo registro: sin fila, el
+/// registro no existe (`mensaje`); cualquier otra falla es interna.
+pub fn no_encontrado_si_falta(mensaje: &'static str) -> impl FnOnce(rusqlite::Error) -> AppError {
+    move |e| match e {
+        rusqlite::Error::QueryReturnedNoRows => AppError::no_encontrado(mensaje),
+        otro => otro.into(),
+    }
+}
+
 impl From<rusqlite::Error> for AppError {
     fn from(e: rusqlite::Error) -> Self {
         AppError::Interno(format!("base de datos: {e}"))

@@ -5,8 +5,8 @@ use chrono::NaiveDate;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::fecha;
-use crate::error::{AppError, AppResult};
+use crate::domain::{fecha, monto};
+use crate::error::{no_encontrado_si_falta, AppError, AppResult};
 use crate::services::categorias::{self, Catalogo, Categoria};
 
 pub type CategoriaOtroIngreso = Categoria;
@@ -101,12 +101,7 @@ pub fn otro_ingreso_guardar(
         input.categoria_id,
         anterior.map(|o| o.categoria_id),
     )?;
-    if input.monto <= 0 {
-        return Err(AppError::validacion(
-            "monto",
-            "El monto debe ser mayor que cero.",
-        ));
-    }
+    monto::positivo("El monto", input.monto)?;
     let id = match input.id {
         Some(id) => {
             conn.execute(
@@ -140,14 +135,7 @@ pub fn otros_ingresos_listar(
     conn: &Connection,
     filtros: &FiltrosOtrosIngresos,
 ) -> AppResult<ListadoOtrosIngresos> {
-    if let (Some(desde), Some(hasta)) = (filtros.desde, filtros.hasta) {
-        if desde > hasta {
-            return Err(AppError::validacion(
-                "hasta",
-                "El final del rango es anterior a su inicio.",
-            ));
-        }
-    }
+    fecha::rango(filtros.desde, filtros.hasta)?;
     let sql = format!(
         "{SELECT_OTRO_INGRESO}
          WHERE (?1 IS NULL OR o.fecha >= ?1) AND (?2 IS NULL OR o.fecha <= ?2)
@@ -174,12 +162,7 @@ fn otro_ingreso_obtener(conn: &Connection, id: i64) -> AppResult<OtroIngreso> {
         [id],
         fila_otro_ingreso,
     )
-    .map_err(|e| match e {
-        rusqlite::Error::QueryReturnedNoRows => {
-            AppError::no_encontrado("El otro ingreso no existe.")
-        }
-        otro => otro.into(),
-    })
+    .map_err(no_encontrado_si_falta("El otro ingreso no existe."))
 }
 
 const SELECT_OTRO_INGRESO: &str = "SELECT o.id, o.fecha, o.categoria_id, k.nombre, o.monto

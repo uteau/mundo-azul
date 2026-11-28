@@ -4,8 +4,8 @@ use chrono::NaiveDate;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::fecha;
-use crate::error::{AppError, AppResult};
+use crate::domain::{fecha, monto};
+use crate::error::{no_encontrado_si_falta, AppError, AppResult};
 use crate::services::categorias::{self, Catalogo, Categoria};
 
 pub type CategoriaCosto = Categoria;
@@ -92,12 +92,7 @@ pub fn costo_guardar(conn: &Connection, input: &CostoInput, hoy: NaiveDate) -> A
         input.categoria_id,
         anterior.map(|c| c.categoria_id),
     )?;
-    if input.monto <= 0 {
-        return Err(AppError::validacion(
-            "monto",
-            "El monto debe ser mayor que cero.",
-        ));
-    }
+    monto::positivo("El monto", input.monto)?;
     let descripcion = input
         .descripcion
         .as_deref()
@@ -134,14 +129,7 @@ pub fn costo_eliminar(conn: &Connection, id: i64) -> AppResult<()> {
 /// Costos del rango y la categoría elegidos (cada filtro es opcional), con
 /// su total (RF-22).
 pub fn costos_listar(conn: &Connection, filtros: &FiltrosCostos) -> AppResult<ListadoCostos> {
-    if let (Some(desde), Some(hasta)) = (filtros.desde, filtros.hasta) {
-        if desde > hasta {
-            return Err(AppError::validacion(
-                "hasta",
-                "El final del rango es anterior a su inicio.",
-            ));
-        }
-    }
+    fecha::rango(filtros.desde, filtros.hasta)?;
     let sql = format!(
         "{SELECT_COSTO}
          WHERE (?1 IS NULL OR c.fecha >= ?1) AND (?2 IS NULL OR c.fecha <= ?2)
@@ -161,10 +149,7 @@ pub fn costos_listar(conn: &Connection, filtros: &FiltrosCostos) -> AppResult<Li
 
 fn costo_obtener(conn: &Connection, id: i64) -> AppResult<Costo> {
     conn.query_row(&format!("{SELECT_COSTO} WHERE c.id = ?1"), [id], fila_costo)
-        .map_err(|e| match e {
-            rusqlite::Error::QueryReturnedNoRows => AppError::no_encontrado("El costo no existe."),
-            otro => otro.into(),
-        })
+        .map_err(no_encontrado_si_falta("El costo no existe."))
 }
 
 const SELECT_COSTO: &str = "SELECT c.id, c.fecha, c.categoria_id, k.nombre, c.monto, c.descripcion

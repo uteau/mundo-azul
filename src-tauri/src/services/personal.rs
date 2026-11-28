@@ -6,8 +6,8 @@ use chrono::NaiveDate;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-use crate::domain::fecha;
 use crate::domain::vigencia::{Vigencia, VigenciaInput};
+use crate::domain::{fecha, monto};
 use crate::error::{AppError, AppResult};
 use crate::services::vigencias::{self, TipoVigencia};
 
@@ -505,12 +505,7 @@ pub fn bono_guardar(conn: &Connection, input: BonoInput, hoy: NaiveDate) -> AppR
             ));
         }
     }
-    if input.monto <= 0 {
-        return Err(AppError::validacion(
-            "monto",
-            "El monto del bono debe ser mayor que cero.",
-        ));
-    }
+    monto::positivo("El monto del bono", input.monto)?;
     let nota = input
         .nota
         .as_deref()

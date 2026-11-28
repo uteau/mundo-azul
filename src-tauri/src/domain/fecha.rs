@@ -21,3 +21,17 @@ pub fn no_futura(campo: &str, fecha: NaiveDate, hoy: NaiveDate) -> AppResult<()>
     }
     Ok(())
 }
+
+/// Un rango de filtro (extremos opcionales e inclusivos) no termina antes de
+/// empezar.
+pub fn rango(desde: Option<NaiveDate>, hasta: Option<NaiveDate>) -> AppResult<()> {
+    if let (Some(desde), Some(hasta)) = (desde, hasta) {
+        if desde > hasta {
+            return Err(AppError::validacion(
+                "hasta",
+                "El final del rango es anterior a su inicio.",
+            ));
+        }
+    }
+    Ok(())
+}

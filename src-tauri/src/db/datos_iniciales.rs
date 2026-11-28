@@ -1,7 +1,8 @@
 //! Datos iniciales del administrador (D-14, requerimientos D-20): servicios
 //! con precios y comisiones, personal con sueldos, categorías y motivos.
 //!
-//! Se cargan una sola vez, al crear la base (`db::abrir_con_datos_iniciales`),
+//! Se cargan una sola vez, al crear la base (`db::abrir_con_datos_iniciales`;
+//! ver [`pendientes`]),
 //! con las mismas funciones de servicio que usan las pantallas y en una sola
 //! transacción: si algo no cumple una regla, no queda nada cargado. El formato
 //! está documentado en `src-tauri/datos/README.md`.
@@ -19,6 +20,28 @@ use crate::services::{costos, otros_ingresos, ventas};
 /// (`datos/datos-iniciales.json`) si existe; si no, en desarrollo, el ejemplo
 /// ficticio (`datos/datos-iniciales.ejemplo.json`).
 pub const EMBEBIDOS: &str = include_str!(env!("MUNDOAZUL_DATOS_INICIALES"));
+
+/// Marca en `configuracion`, escrita en la misma transacción que la carga.
+const CLAVE_CARGADOS: &str = "datos_iniciales.cargados";
+
+/// Si a la base le faltan los datos iniciales: no tiene la marca de carga ni
+/// ningún registro. Así una carga cortada (p. ej. el proceso muere tras las
+/// migraciones) se completa en la apertura siguiente, y una base con datos,
+/// marcada o no, nunca los vuelve a recibir.
+pub fn pendientes(conn: &Connection) -> AppResult<bool> {
+    let pendientes = conn.query_row(
+        "SELECT NOT EXISTS (SELECT 1 FROM configuracion WHERE clave = ?1)
+            AND NOT EXISTS (SELECT 1 FROM servicio)
+            AND NOT EXISTS (SELECT 1 FROM personal)
+            AND NOT EXISTS (SELECT 1 FROM motivo_descuento)
+            AND NOT EXISTS (SELECT 1 FROM categoria_costo WHERE NOT fija)
+            AND NOT EXISTS (SELECT 1 FROM costo)
+            AND NOT EXISTS (SELECT 1 FROM categoria_otro_ingreso)",
+        [CLAVE_CARGADOS],
+        |r| r.get(0),
+    )?;
+    Ok(pendientes)
+}
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -139,6 +162,11 @@ pub fn cargar(conn: &mut Connection, json: &str) -> AppResult<()> {
             .map_err(|e| en_contexto(&format!("el motivo de descuento «{nombre}»"), e))?;
     }
 
+    tx.execute(
+        "INSERT INTO configuracion (clave, valor) VALUES (?1, '1')
+         ON CONFLICT (clave) DO NOTHING",
+        [CLAVE_CARGADOS],
+    )?;
     tx.commit()?;
     Ok(())
 }

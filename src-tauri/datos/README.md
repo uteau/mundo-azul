@@ -9,7 +9,7 @@ Los servicios, precios, comisiones, personal, sueldos, categorías y motivos con
 
 `build.rs` embebe en el binario `datos-iniciales.json` si existe; si no, en una compilación de desarrollo embebe el ejemplo, y una de release (la de `npm run tauri build`) se detiene pidiendo el archivo real. Así el instalador NSIS nunca sale con datos ficticios.
 
-Al iniciar, si la base no existía, se aplican las migraciones y se cargan los datos con las mismas funciones de servicio que usan las pantallas, en una transacción (`db::abrir_con_datos_iniciales`). Si la base ya existía, nunca se cargan: actualizar la aplicación no revive ni pisa lo que el administrador editó. Si un dato no cumple una regla, la base no se crea y el error dice qué elemento corregir.
+Al iniciar, si la base no existía, se aplican las migraciones y se cargan los datos con las mismas funciones de servicio que usan las pantallas, en una transacción (`db::abrir_con_datos_iniciales`) que también deja la marca `datos_iniciales.cargados` en `configuracion`. Si la creación se cortó antes de cargarlos (la base existe sin la marca y sin ningún registro), la apertura siguiente los carga. Una base con la marca o con registros nunca los recibe: actualizar la aplicación no revive ni pisa lo que el administrador editó. Si un dato no cumple una regla, la base no se crea y el error dice qué elemento corregir.
 
 ## Generar el instalador con los datos reales
 

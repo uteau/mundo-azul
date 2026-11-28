@@ -232,10 +232,44 @@ fn una_base_existente_nunca_vuelve_a_cargar_los_datos_iniciales() {
 }
 
 #[test]
-fn una_base_creada_antes_sin_datos_iniciales_no_los_recibe_al_actualizar() {
+fn si_la_carga_se_corto_tras_las_migraciones_la_siguiente_apertura_la_completa() {
     let dir = tempfile::tempdir().unwrap();
     let ruta = dir.path().join("mundoazul.sqlite");
+    // Lo que queda si el proceso muere entre las migraciones y la carga.
     drop(db::abrir(&ruta).unwrap());
+
+    let conn = db::abrir_con_datos_iniciales(&ruta, EJEMPLO).unwrap();
+
+    assert_eq!(nombres_de_servicios(&conn).len(), 3);
+}
+
+#[test]
+fn una_base_con_registros_sin_la_marca_de_carga_no_recibe_los_datos_iniciales() {
+    let dir = tempfile::tempdir().unwrap();
+    let ruta = dir.path().join("mundoazul.sqlite");
+    {
+        let conn = db::abrir(&ruta).unwrap();
+        servicios::servicio_guardar(
+            &conn,
+            servicios::ServicioInput {
+                id: None,
+                nombre: "Propio".into(),
+            },
+        )
+        .unwrap();
+    }
+
+    let conn = db::abrir_con_datos_iniciales(&ruta, EJEMPLO).unwrap();
+
+    assert_eq!(nombres_de_servicios(&conn), ["Propio"]);
+}
+
+#[test]
+fn una_base_que_ya_cargo_sus_datos_iniciales_no_los_vuelve_a_cargar_aunque_quede_vacia() {
+    let dir = tempfile::tempdir().unwrap();
+    let ruta = dir.path().join("mundoazul.sqlite");
+    // Unos datos iniciales vacíos dejan la base sin registros, pero cargada.
+    drop(db::abrir_con_datos_iniciales(&ruta, "{}").unwrap());
 
     let conn = db::abrir_con_datos_iniciales(&ruta, EJEMPLO).unwrap();
 

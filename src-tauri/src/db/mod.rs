@@ -27,23 +27,28 @@ pub fn abrir(ruta: &Path) -> AppResult<Connection> {
     Ok(conn)
 }
 
-/// Como `abrir`, pero si la base no existía, después de las migraciones le
-/// carga `datos` (D-14, requerimientos D-20). Una base existente nunca los
-/// vuelve a cargar. Si la carga falla, borra la base recién creada para que
-/// no quede a medias y el siguiente inicio vuelva a intentarlo.
+/// Como `abrir`, pero si a la base le faltan los datos iniciales (recién
+/// creada, o una creación cortada antes de cargarlos; ver
+/// [`datos_iniciales::pendientes`]), después de las migraciones le carga
+/// `datos` (D-14, requerimientos D-20). Una base con datos nunca los vuelve a
+/// cargar. Si la carga falla en una base recién creada, la borra para que no
+/// quede a medias; en ambos casos el siguiente inicio vuelve a intentarlo.
 pub fn abrir_con_datos_iniciales(ruta: &Path, datos: &str) -> AppResult<Connection> {
-    if ruta.exists() {
-        return abrir(ruta);
-    }
+    let nueva = !ruta.exists();
     let mut conn = abrir(ruta)?;
+    if !datos_iniciales::pendientes(&conn)? {
+        return Ok(conn);
+    }
     match datos_iniciales::cargar(&mut conn, datos) {
         Ok(()) => Ok(conn),
         Err(e) => {
             drop(conn);
-            for sufijo in ["", "-wal", "-shm"] {
-                let mut archivo = ruta.as_os_str().to_owned();
-                archivo.push(sufijo);
-                let _ = std::fs::remove_file(archivo);
+            if nueva {
+                for sufijo in ["", "-wal", "-shm"] {
+                    let mut archivo = ruta.as_os_str().to_owned();
+                    archivo.push(sufijo);
+                    let _ = std::fs::remove_file(archivo);
+                }
             }
             Err(e)
         }

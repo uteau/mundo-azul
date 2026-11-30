@@ -4,10 +4,10 @@
 
 **Blocked by:** 05, 09
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Se valida 0 ≤ descuento ≤ bruto (de quienes bucearon); un descuento mayor se rechaza.
-- [ ] Se exige motivo si y solo si el descuento es > 0.
-- [ ] Editar inasistencias vuelve a validar el descuento (prueba: subir inasistencias deja el descuento > bruto → rechazo).
-- [ ] Se pueden crear motivos desde el formulario; uno sin ventas se puede eliminar y uno con ventas solo se desactiva.
-- [ ] Una venta con un motivo desactivado se puede editar y guardar conservándolo.
+- [x] Se valida 0 ≤ descuento ≤ bruto (de quienes bucearon); un descuento mayor se rechaza.
+- [x] Se exige motivo si y solo si el descuento es > 0.
+- [x] Editar inasistencias vuelve a validar el descuento (prueba: subir inasistencias deja el descuento > bruto → rechazo).
+- [ ] Se pueden crear motivos desde el formulario; uno sin ventas se puede eliminar y uno con ventas solo se desactiva. (Reglas probadas en `tests/descuentos.rs`; falta verificar a mano la creación desde el formulario.)
+- [x] Una venta con un motivo desactivado se puede editar y guardar conservándolo.

@@ -1,0 +1,25 @@
+[package]
+name = "mundoazul"
+version = "0.1.0"
+description = "Registro diario y dashboard de Mundo Azul"
+edition = "2021"
+
+[lib]
+name = "mundoazul_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "serde"] }
+rusqlite = { version = "0.43.0", features = ["bundled", "backup", "chrono"] }
+rusqlite_migration = "2.9.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tauri = "2"
+tauri-plugin-dialog = "2"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+tempfile = "3.27.0"

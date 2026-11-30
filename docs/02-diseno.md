@@ -41,8 +41,7 @@
                                           ▼
 ┌──────────────────────────────── Backend Rust ────────────────────────────────────┐
 │ commands/   (capa delgada: deserializa, llama al servicio, mapea errores)        │
-│ services/   (reglas de negocio, validaciones, transacciones)                     │
-│ repo/       (SQL con rusqlite)                                                   │
+│ services/   (reglas de negocio, validaciones, transacciones y su SQL)            │
 │ reports/    (consultas agregadas del dashboard y remuneraciones)                 │
 │ backup/     (API de backup SQLite, rotación de versiones)                        │
 │ db/         (conexión, PRAGMAs, migraciones)                                     │
@@ -220,7 +219,7 @@ CREATE TABLE configuracion (
 | Invariante | Regla | Dónde |
 |---|---|---|
 | `venta.descuento` ≤ monto bruto (Σ (cantidad − inasistencias) × precio_unitario) | RN-12 | `services::ventas` (también al editar inasistencias) |
-| `personal.rol = 'guia'` en `asignacion.guia_id` | RN-17 | `services::asignaciones` |
+| `personal.rol = 'guia'` en `asignacion.guia_id` | RN-17 | `services::dia` |
 | Existe vigencia para la fecha (precio al crear ítem; comisión al asignar; sueldo al registrar día) | RN-25 | servicios correspondientes |
 | Cuadre por (fecha, servicio): Σ `asignacion.cantidad` = Σ personas que bucearon | RN-20 | `services::dia` — **aviso**, no bloquea |
 | Precio de ítems al editar: se conserva si el ítem conserva servicio y la venta su fecha; si no, se toma el vigente | RN-03 | `services::ventas` |
@@ -304,14 +303,14 @@ SELECT servicio_id, SUM(vendidas) AS bucearon, SUM(asignadas) AS asignadas FROM 
 
 ## 4. API de comandos Tauri
 
-Todos devuelven `Result<T, AppError>`. Los tipos se espejan en `src/lib/types.ts`.
+Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto a su envoltorio en `src/features/<área>/api.ts`; `src/lib/types.ts` solo tiene los compartidos (`AppErrorData`, `FechaISO`).
 
 | Módulo | Comandos |
 |---|---|
-| servicios | `servicios_listar`, `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
-| personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])`, `dia_trabajado_actualizar`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
+| servicios | `servicios_listar(incluir_inactivos)` (con precio y comisión vigentes hoy), `servicio_guardar`, `servicio_set_activo`, `servicio_eliminar`, `precios_listar(servicio_id)`, `precio_guardar`, `precio_eliminar`, `comisiones_listar(servicio_id)`, `comision_guardar`, `comision_eliminar`, `precio_vigente(servicio_id, fecha)` |
+| personal | `personal_listar(rol?)`, `personal_guardar`, `personal_set_activo`, `personal_eliminar`, `sueldos_listar`, `sueldo_guardar`, `sueldo_eliminar`, `dias_trabajados_listar(rango, personal_id?)`, `dias_trabajados_registrar(fecha, [{personal_id, monto}])` (uno por trabajador y fecha; exige sueldo vigente aunque el monto se edite), `dia_trabajado_actualizar(id, monto)`, `dia_trabajado_eliminar`, `bonos_listar(rango, personal_id?)`, `bono_guardar`, `bono_eliminar` |
 | ventas | `ventas_listar(filtros)`, `venta_obtener(id)`, `venta_guardar(VentaInput)` (venta + ítems en una transacción), `venta_eliminar(id)`, `venta_calcular(VentaInput)` (previsualización), `motivos_listar`, `motivo_guardar`, `motivo_set_activo`, `motivo_eliminar` |
-| dia | `dia_obtener(fecha)` → `{ ventas, bucearon_por_servicio, asignaciones, descuadres, dias_trabajados, bonos }`, `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción), `dias_descuadrados(rango)` |
+| dia | `dia_obtener(fecha)` → `{ fecha, ventas, asignaciones, cuadre, dias_trabajados, trabajadores, bonos }` (`trabajadores`: los activos con `monto_propuesto` = sueldo vigente a la fecha, o `null` si no tienen; `cuadre`: un renglón por servicio con ventas o asignaciones, `{ bucearon, asignadas, diferencia = asignadas − bucearon }`; reemplaza a `bucearon_por_servicio` y `descuadres`, que son los renglones con diferencia ≠ 0), `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción; devuelve el cuadre como aviso), `dias_descuadrados(desde, hasta)` → `[{ fecha, servicios }]` |
 | costos | `categorias_costo_listar`, `categoria_costo_guardar`, `categoria_costo_set_activa`, `categoria_costo_eliminar`, `costos_listar(filtros)`, `costo_guardar`, `costo_eliminar` |
 | otros_ingresos | `categorias_otro_ingreso_listar`, `categoria_otro_ingreso_guardar`, `categoria_otro_ingreso_set_activa`, `categoria_otro_ingreso_eliminar`, `otros_ingresos_listar(filtros)`, `otro_ingreso_guardar`, `otro_ingreso_eliminar` |
 | reportes | `remuneraciones_guias(rango)`, `remuneraciones_trabajadores(rango)`, `dash_ventas_por_servicio(rango, periodo, servicio_ids?)`, `dash_comparacion(rango, anio_comparacion)`, `dash_ganancias_personal(rango, periodo)`, `dash_costos(rango, periodo, categoria_ids?)`, `dash_otros_ingresos(rango, periodo)`, `dash_utilidad(rango, periodo)`, `dash_margen_servicio(rango, periodo)`, `dash_inasistencias(rango, periodo)`, `dash_descuentos(rango, periodo)` |
@@ -320,15 +319,15 @@ Todos devuelven `Result<T, AppError>`. Los tipos se espejan en `src/lib/types.ts
 ## 5. Respaldo
 
 1. **Destino**: carpeta elegida con el diálogo nativo (`tauri-plugin-dialog`), guardada en `configuracion`.
-2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia y `rename` al nombre final.
-3. **Rotación**: listar `mundoazul-*.sqlite`, ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30).
-4. **Al cerrar**: `WindowEvent::CloseRequested` → `api.prevent_close()` → overlay "Respaldando…" → respaldo en un hilo → `app.exit(0)` con éxito o fallo (RNF-09). Timeout de 30 s, sin reentrada.
-5. **Estado**: `backup.ultimo_ok` / `backup.ultimo_error`; la barra lateral muestra "Último respaldo: hace 2 h" o un aviso en rojo.
-6. **Restauración**: manual (cerrar la app y copiar el respaldo sobre `mundoazul.sqlite` en AppData).
+2. **Copia**: `rusqlite::backup::Backup` con `run_to_completion(100 páginas, 10 ms, None)` hacia `mundoazul-YYYYMMDD-HHMMSS.sqlite.tmp` en la carpeta destino; luego `PRAGMA integrity_check` sobre la copia, `journal_mode = DELETE` (un solo archivo, sin `-wal`) y `rename` al nombre final. Una carpeta vacía o inexistente se rechaza antes de crear nada; si algo falla después, se borra el `.tmp`. Un `.tmp` con nombre de respaldo que quedó de un respaldo cortado (tiempo límite al cerrar) lo borra la rotación del siguiente respaldo. Todo vive en `backup::ejecutar(conn, ahora)`, que usan el botón y el cierre.
+3. **Rotación**: listar los archivos con nombre exacto `mundoazul-AAAAMMDD-HHMMSS.sqlite` (otros archivos de la carpeta no se tocan), ordenar por nombre y borrar los que excedan `max_versiones` (por defecto 30). Corre después del `rename`: si falla, el respaldo igual cuenta como exitoso (se registra `backup.ultimo_ok`) y el resultado trae un `aviso` que el botón muestra; la rotación se reintenta en el próximo respaldo.
+4. **Al cerrar**: `WindowEvent::CloseRequested` → `api.prevent_close()` → evento `respaldo-al-cerrar` que muestra el overlay "Respaldando…" (`ClosingOverlay.tsx`) → `backup::cierre::respaldar_al_cerrar` en un hilo → `app.exit(0)` con éxito, fallo o tiempo vencido (RNF-09). Timeout de 30 s (`con_tiempo_limite`). Sin reentrada: `GuardiaCierre` deja que solo el primer pedido de cierre respalde; los siguientes se ignoran hasta salir. Antes de copiar, `respaldar_al_cerrar` registra como último fallo "no terminó dentro del tiempo límite"; el resultado real lo reemplaza, así que si el tiempo vence es ese aviso el que ve la próxima apertura. Si esa marca no se puede escribir, se respalda igual.
+5. **Estado**: `ejecutar` registra `backup.ultimo_ok` (fecha y hora ISO) en cada éxito y borra `backup.ultimo_error`; en cada fallo guarda `backup.ultimo_error` como JSON `{fecha, mensaje}` y conserva el último éxito. La barra lateral muestra "Último respaldo: dd-mm-aaaa hh:mm", un aviso en rojo si el último intento falló y otro si no hay carpeta configurada.
+6. **Restauración**: manual, guía en [`restaurar-respaldo.md`](restaurar-respaldo.md) (también en la pantalla Respaldo).
 
 ## 5.1 Datos iniciales y datos históricos
 
-- **Datos iniciales** (D-14, requerimientos D-20): un archivo de datos (servicios con vigencias, personal con sueldos, categorías y motivos) se embebe al compilar el instalador. Al iniciar, si la base no existía, se aplican las migraciones y luego se carga el archivo con las funciones de servicio, en una transacción. Si la base ya existía, nunca se carga. El archivo real está en `.gitignore`; el repositorio tiene un ejemplo ficticio que usan las pruebas y el desarrollo.
+- **Datos iniciales** (D-14, requerimientos D-20): un archivo de datos (servicios con vigencias, personal con sueldos, categorías y motivos) se embebe al compilar el instalador. Al iniciar, si la base no existía, se aplican las migraciones y luego se carga el archivo con las funciones de servicio, en una transacción que también escribe la marca `datos_iniciales.cargados` en `configuracion`. Si la base existe sin la marca y sin ningún registro (la creación se cortó entre las migraciones y la carga), se carga en esa apertura. Una base con la marca o con registros nunca la vuelve a cargar. El archivo real está en `.gitignore`; el repositorio tiene un ejemplo ficticio que usan las pruebas y el desarrollo. Ambos viven en `src-tauri/datos/` (formato en su `README.md`): `build.rs` embebe el real si existe; si no, el ejemplo en desarrollo, y una compilación de release se detiene, para que el instalador nunca lleve datos ficticios. Si la carga falla, se borra la base recién creada y la app no inicia, con el error que nombra el elemento a corregir.
 - **Datos históricos** (requerimientos D-21): un conversor de un solo uso, fuera de la aplicación, que escribe en una base nueva o en una copia respaldada de la base en uso, con el esquema vigente. Respeta las reglas de negocio, salvo que guarda los precios y comisiones realmente cobrados y pagados. Lo que no calce se lista para decidir. Su diseño concreto espera la muestra de datos (P-07).
 
 ## 6. Frontend
@@ -339,12 +338,12 @@ Todos devuelven `Result<T, AppError>`. Los tipos se espejan en `src/lib/types.ts
 src/
   main.tsx, App.tsx, router.tsx
   lib/        api.ts, types.ts, format.ts (CLP, fechas), dates.ts (rangos y atajos)
-  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
+  components/ Button, Input, MoneyInput, DateInput, Select, CreatableSelect, CatalogoEditor, RangoFiltro, Table, Dialog, ConfirmDialog, Toast, EmptyState, PageHeader
   features/
     servicios/      api.ts, ServiciosPage.tsx, VigenciasEditor.tsx (precios, comisiones y sueldos)
-    personal/       api.ts, PersonalPage.tsx, DiasTrabajadosPage.tsx, BonosPage.tsx
+    personal/       api.ts, PersonalPage.tsx, BonosPage.tsx (ruta /personal/bonos), BonoForm.tsx
     ventas/         api.ts, VentasPage.tsx, VentaForm.tsx, VentaResumen.tsx
-    dia/            api.ts, DiaPage.tsx, AsignacionesEditor.tsx, CuadreServicios.tsx
+    dia/            api.ts, DiaPage.tsx, AsignacionesEditor.tsx, CuadreServicios.tsx, TrabajadoresYBonos.tsx
     costos/         api.ts, CostosPage.tsx
     otros-ingresos/ api.ts, OtrosIngresosPage.tsx
     remuneraciones/ api.ts, RemuneracionesPage.tsx
@@ -396,13 +395,13 @@ mundoazul/
   src-tauri/
     src/
       main.rs, lib.rs, error.rs, state.rs
-      db/        mod.rs, migrations/ (001_inicial.sql, 002_vistas.sql), datos_iniciales.rs
-      domain/    venta (cálculo y reparto de descuento), vigencia, periodo
-      repo/      un módulo por agregado
-      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs
+      db/        mod.rs, migrations/ (001_inicial.sql: tablas, vistas y categorías fijas), datos_iniciales.rs
+      domain/    fecha (no futura, rango de filtro), monto (mayor que cero), venta (cálculo y reparto de descuento), vigencia, periodo
+      services/  ventas.rs, dia.rs, personal.rs, servicios.rs, costos.rs, otros_ingresos.rs (cada uno con su SQL), vigencias.rs (SQL común de precio, comisión y sueldo), categorias.rs (reglas y SQL comunes de categorías de costo, de otro ingreso y motivos de descuento)
       reports/   ingresos.rs, remuneraciones.rs, dashboard.rs
       backup/    mod.rs
       commands/  un módulo por área
+    tests/       pruebas de la costura de servicio, un archivo por área; comun/ es el arnés
     tauri.conf.json, Cargo.toml
   package.json, vite.config.ts, tailwind config
 ```

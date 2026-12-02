@@ -15,9 +15,8 @@ export function etiquetaPeriodo(periodo: string): string {
   return `${m}-${a}`;
 }
 
-/** Etiqueta corta del eje X: `05-03` por día, `03-2026` por mes. */
-export const etiquetaEje = (periodo: Periodo) => (p: string) =>
-  periodo === "dia" ? etiquetaPeriodo(p).slice(0, 5) : etiquetaPeriodo(p);
+/** Complemento de los títulos según la agrupación: "por día" o "por mes". */
+export const porPeriodo = (periodo: Periodo) => (periodo === "dia" ? "por día" : "por mes");
 
 /** Eje compacto: `1.337.500` → `$ 1,3 M`, `45.000` → `$ 45 mil`. */
 export function montoCorto(v: number): string {

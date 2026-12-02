@@ -7,7 +7,10 @@ use mundoazul_lib::domain::venta::repartir_descuento;
 #[test]
 fn el_peso_que_falta_va_al_item_de_mayor_resto() {
     // V3 del dataset de referencia: 6.666,67 y 3.333,33.
-    assert_eq!(repartir_descuento(&[120_000, 60_000], 10_000), vec![6_667, 3_333]);
+    assert_eq!(
+        repartir_descuento(&[120_000, 60_000], 10_000),
+        vec![6_667, 3_333]
+    );
     // V11: 4.186,05 + 4.186,05 + 11.627,91.
     assert_eq!(
         repartir_descuento(&[90_000, 90_000, 250_000], 20_000),
@@ -30,9 +33,16 @@ fn la_suma_de_las_partes_siempre_es_el_descuento() {
     for (brutos, descuento) in casos {
         let partes = repartir_descuento(brutos, *descuento);
         assert_eq!(partes.len(), brutos.len(), "{brutos:?}");
-        assert_eq!(partes.iter().sum::<i64>(), *descuento, "{brutos:?} / {descuento}");
+        assert_eq!(
+            partes.iter().sum::<i64>(),
+            *descuento,
+            "{brutos:?} / {descuento}"
+        );
         for (parte, bruto) in partes.iter().zip(brutos.iter()) {
-            assert!(*parte >= 0 && parte <= bruto, "{brutos:?} / {descuento} → {partes:?}");
+            assert!(
+                *parte >= 0 && parte <= bruto,
+                "{brutos:?} / {descuento} → {partes:?}"
+            );
         }
     }
 }

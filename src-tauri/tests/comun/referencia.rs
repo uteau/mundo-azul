@@ -80,7 +80,7 @@
 //!
 //! ## Ventas por servicio
 //!
-//! | Servicio | Personas atendidas | Inasistencias | Bruto | Descuento repartido | Neto | Abonos |
+//! | Servicio | Personas que bucearon | Inasistencias | Bruto | Descuento repartido | Neto | Abonos |
 //! |---|---|---|---|---|---|---|
 //! | Bautizo | 4+3+0+5+2+2+2+2 = 20 | 2 (V6) + 1 (V11) = 3 | 160+120+200+80+90+90+90 = 830.000 | 6.667+2.435+4.186 = 13.288 | 816.712 | 20.000+22.500 = 42.500 |
 //! | Curso Open Water | 1+1 = 2 | 0 | 500.000 | 11.628 | 488.372 | 0 |
@@ -425,7 +425,7 @@ pub mod esperado {
     pub const REMUNERACIONES: i64 = 735_000;
     pub const COSTOS: i64 = 162_000;
     pub const UTILIDAD: i64 = 1_337_500;
-    pub const PERSONAS_ATENDIDAS: i64 = 50;
+    pub const PERSONAS_QUE_BUCEARON: i64 = 50;
     pub const INASISTENCIAS: i64 = 4;
     pub const VENTAS: i64 = 14;
 

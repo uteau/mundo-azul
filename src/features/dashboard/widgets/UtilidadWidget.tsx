@@ -16,17 +16,16 @@ import {
 } from "recharts";
 import { EmptyState } from "../../../components/EmptyState";
 import { formatearMonto } from "../../../lib/format";
-import { etiquetaPeriodo, montoCorto } from "./graficos";
-import { useDashUtilidad, type Periodo, type Utilidad, type UtilidadPeriodo } from "../api";
+import { EJE, etiquetaPeriodo, montoCorto, PALETA, porPeriodo } from "./graficos";
+import { useDashUtilidad, type Utilidad, type UtilidadPeriodo } from "../api";
 import type { Filtros } from "../FiltrosBar";
 
-// Paleta categórica validada (CVD y visión normal) para las cinco series.
 const SERIES: { clave: keyof Utilidad; titulo: string; color: string; pila: "ingresos" | "egresos" }[] = [
-  { clave: "ventas_netas", titulo: "Ventas netas", color: "#257de0", pila: "ingresos" },
-  { clave: "abonos_retenidos", titulo: "Abonos retenidos", color: "#f47230", pila: "ingresos" },
-  { clave: "otros_ingresos", titulo: "Otros ingresos", color: "#00b894", pila: "ingresos" },
-  { clave: "remuneraciones", titulo: "Remuneraciones", color: "#f2a600", pila: "egresos" },
-  { clave: "costos", titulo: "Costos", color: "#ee7fac", pila: "egresos" },
+  { clave: "ventas_netas", titulo: "Ventas netas", color: PALETA[0], pila: "ingresos" },
+  { clave: "abonos_retenidos", titulo: "Abonos retenidos", color: PALETA[1], pila: "ingresos" },
+  { clave: "otros_ingresos", titulo: "Otros ingresos", color: PALETA[2], pila: "ingresos" },
+  { clave: "remuneraciones", titulo: "Remuneraciones", color: PALETA[3], pila: "egresos" },
+  { clave: "costos", titulo: "Costos", color: PALETA[4], pila: "egresos" },
 ];
 const COLOR_UTILIDAD = "#1e293b"; // slate-800: tinta de texto, no un color de serie
 
@@ -46,7 +45,7 @@ export function UtilidadWidget({ filtros }: { filtros: Filtros }) {
       <div className="rounded-lg border border-slate-200 bg-white p-4">
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-700">
-            Utilidad {periodo === "dia" ? "por día" : "por mes"}
+            Utilidad {porPeriodo(periodo)}
           </h2>
           <button
             type="button"
@@ -62,7 +61,7 @@ export function UtilidadWidget({ filtros }: { filtros: Filtros }) {
         ) : verTabla ? (
           <TablaUtilidad periodos={periodos} total={total} />
         ) : (
-          <Grafico periodos={periodos} periodo={periodo} />
+          <Grafico periodos={periodos} />
         )}
       </div>
     </section>
@@ -103,26 +102,14 @@ function Tarjetas({ total }: { total: Utilidad }) {
   );
 }
 
-function Grafico({ periodos, periodo }: { periodos: UtilidadPeriodo[]; periodo: Periodo }) {
+function Grafico({ periodos }: { periodos: UtilidadPeriodo[] }) {
   return (
     <div className="h-80">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={periodos} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={2}>
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
-          <XAxis
-            dataKey="periodo"
-            tickFormatter={(p: string) => (periodo === "dia" ? etiquetaPeriodo(p).slice(0, 5) : etiquetaPeriodo(p))}
-            tick={{ fontSize: 12, fill: "#64748b" }}
-            axisLine={{ stroke: "#cbd5e1" }}
-            tickLine={false}
-          />
-          <YAxis
-            tickFormatter={montoCorto}
-            tick={{ fontSize: 12, fill: "#64748b" }}
-            axisLine={false}
-            tickLine={false}
-            width={72}
-          />
+          <XAxis dataKey="periodo" tickFormatter={etiquetaPeriodo} axisLine={{ stroke: "#cbd5e1" }} {...EJE} />
+          <YAxis tickFormatter={montoCorto} axisLine={false} width={72} {...EJE} />
           <ReferenceLine y={0} stroke="#94a3b8" />
           <Tooltip
             formatter={(valor, nombre) => [formatearMonto(Number(valor)), nombre]}

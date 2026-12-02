@@ -7,7 +7,7 @@ import { EmptyState } from "../../../components/EmptyState";
 import { formatearMonto } from "../../../lib/format";
 import { useDashMargenServicio, type MargenServicio, type PeriodoPorServicio, type PorServicio } from "../api";
 import type { Filtros } from "../FiltrosBar";
-import { colorSerie, EJE, etiquetaEje, etiquetaPeriodo, montoCorto } from "./graficos";
+import { colorSerie, EJE, etiquetaPeriodo, montoCorto, porPeriodo } from "./graficos";
 
 export function MargenServicioWidget({ filtros }: { filtros: Filtros }) {
   const { rango, periodo, seleccion } = filtros;
@@ -23,7 +23,7 @@ export function MargenServicioWidget({ filtros }: { filtros: Filtros }) {
           onClick={() => setVerPeriodos((v) => !v)}
           className="rounded-md border border-slate-300 px-3 py-1 text-sm text-slate-700 hover:bg-slate-50"
         >
-          {verPeriodos ? "Ver total del rango" : periodo === "dia" ? "Ver por día" : "Ver por mes"}
+          {verPeriodos ? "Ver total del rango" : `Ver ${porPeriodo(periodo)}`}
         </button>
       </div>
 
@@ -37,7 +37,6 @@ export function MargenServicioWidget({ filtros }: { filtros: Filtros }) {
         <GraficoPeriodos
           periodos={consulta.data.periodos}
           servicios={consulta.data.servicios}
-          etiqueta={etiquetaEje(periodo)}
         />
       ) : (
         <Totales servicios={consulta.data.servicios} total={consulta.data.total} />
@@ -114,11 +113,9 @@ function Totales({ servicios, total }: { servicios: PorServicio<MargenServicio>[
 function GraficoPeriodos({
   periodos,
   servicios,
-  etiqueta,
 }: {
   periodos: PeriodoPorServicio<MargenServicio>[];
   servicios: PorServicio<MargenServicio>[];
-  etiqueta: (p: string) => string;
 }) {
   // Barras agrupadas (no apiladas): el margen de un servicio puede ser negativo.
   const datos = periodos.map((p) => ({
@@ -130,7 +127,7 @@ function GraficoPeriodos({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={datos} margin={{ top: 8, right: 8, bottom: 0, left: 8 }} barGap={1}>
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
-          <XAxis dataKey="periodo" tickFormatter={etiqueta} axisLine={{ stroke: "#cbd5e1" }} {...EJE} />
+          <XAxis dataKey="periodo" tickFormatter={etiquetaPeriodo} axisLine={{ stroke: "#cbd5e1" }} {...EJE} />
           <YAxis tickFormatter={montoCorto} axisLine={false} width={72} {...EJE} />
           <ReferenceLine y={0} stroke="#94a3b8" />
           <Tooltip

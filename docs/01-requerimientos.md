@@ -83,7 +83,7 @@ Términos derivados usados en este documento:
 |---|---|
 | RN-06 | Cada ítem registra cuántas de sus personas no se presentaron (0 ≤ inasistencias ≤ cantidad). |
 | RN-07 | Si un ítem tiene inasistencias, registra el **abono retenido** de esas personas. El sistema propone el 50 % de (inasistencias × precio unitario) y el administrador puede editarlo. Si no hay inasistencias, el abono retenido es 0. |
-| RN-08 | Las inasistencias no generan comisión ni cuentan como personas atendidas. |
+| RN-08 | Las inasistencias no generan comisión ni cuentan como personas que bucearon. |
 | RN-09 | Una venta en que no se presentó nadie es una venta con todas sus personas como inasistencias. No existe el estado "cancelada". |
 | RN-10 | Una cancelación anticipada solo se registra si la escuela se queda con el abono: como venta con todas sus personas inasistentes, en la fecha que estaba reservada. Si el abono se devolvió, no se registra nada. |
 | RN-11 | Fuera de las inasistencias no se registra abono: lo que pagan las personas que bucearon es parte del monto neto. |
@@ -219,8 +219,8 @@ Términos derivados usados en este documento:
 
 | ID | Requerimiento | Prioridad |
 |---|---|---|
-| RF-27 | Ventas por servicio (personas atendidas y monto neto) agrupadas por día o mes. | Alta |
-| RF-28 | Comparación del mismo rango de fechas en dos años distintos (p. ej. 15-12 al 28-02 de una temporada contra el mismo tramo de otra), en personas atendidas y en dinero, total y por servicio, con diferencia absoluta y porcentual. El año de comparación corresponde al inicio del rango, y ambos extremos se trasladan la misma cantidad de años; el rango puede cruzar el cambio de año; el 29-02 se toma como 28-02 en años no bisiestos. La variación es (rango elegido − rango de comparación) / rango de comparación; con base 0 se muestra "sin base". | Alta |
+| RF-27 | Ventas por servicio (personas que bucearon y monto neto) agrupadas por día o mes. | Alta |
+| RF-28 | Comparación del mismo rango de fechas en dos años distintos (p. ej. 15-12 al 28-02 de una temporada contra el mismo tramo de otra), en personas que bucearon y en dinero, total y por servicio, con diferencia absoluta y porcentual. El año de comparación corresponde al inicio del rango, y ambos extremos se trasladan la misma cantidad de años; el rango puede cruzar el cambio de año; el 29-02 se toma como 28-02 en años no bisiestos. La variación es (rango elegido − rango de comparación) / rango de comparación; con base 0 se muestra "sin base". | Alta |
 | RF-29 | Ganancias de cada guía y trabajador por período. | Alta |
 | RF-30 | Costos por período y por categoría. | Alta |
 | RF-31 | Utilidad por período: ingresos (ventas netas, abonos retenidos, otros ingresos), remuneraciones, costos y utilidad. | Alta |

@@ -376,7 +376,7 @@ Barra lateral: **Dashboard** · **Día** · Ventas · Costos · Otros ingresos �
 
 - `FiltrosBar` global: rango con atajos, período (diario / mensual) y filtros contextuales.
 - Widgets:
-  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas atendidas.
+  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas que bucearon.
   - Utilidad: ingresos (ventas netas, abonos retenidos, otros ingresos) vs remuneraciones vs costos, con línea de utilidad.
   - Ventas por servicio y período (alternar personas / dinero).
   - Margen por servicio.
@@ -410,7 +410,7 @@ mundoazul/
 
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
-| Costura de servicio | `cargo test` con SQLite en memoria + migraciones | La única costura automática: se llama a las funciones de servicio y se verifican resultados de negocio. Cálculo de venta con inasistencias, abono propuesto, reparto de descuento por mayor resto (la función pura y los reportes por servicio), vigencias, cuadre del día, duplicados de día trabajado, dueño sin comisión ni bonos, carga de datos iniciales, y reportes contra un **dataset de referencia** con totales calculados a mano. |
+| Costura de servicio | `cargo test` con SQLite en memoria + migraciones | La única costura automática: se llama a las funciones de servicio y se verifican resultados de negocio. Cálculo de venta con inasistencias, abono propuesto, reparto de descuento por mayor resto (a través de los reportes por servicio), vigencias, cuadre del día, duplicados de día trabajado, dueño sin comisión ni bonos, carga de datos iniciales, y reportes contra un **dataset de referencia** con totales calculados a mano. |
 | Respaldo | `cargo test` con directorio temporal | `integrity_check`, nombre con fecha, rotación, fallo controlado si la carpeta no existe. |
 | Manual | Lista de verificación | Pantallas y flujo de registro (venta en < 30 s), instalador en Windows, cierre con respaldo, funcionamiento sin red. El frontend no tiene pruebas automáticas. |
 

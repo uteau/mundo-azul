@@ -34,7 +34,8 @@ pub struct Utilidad {
 }
 
 impl Utilidad {
-    fn cerrar(mut self) -> Self {
+    /// Completa `ingresos` y `utilidad` a partir de las demás cifras.
+    fn con_ingresos_y_utilidad(mut self) -> Self {
         self.ingresos = self.ventas_netas + self.abonos_retenidos + self.otros_ingresos;
         self.utilidad = self.ingresos - self.remuneraciones - self.costos;
         self
@@ -42,14 +43,14 @@ impl Utilidad {
 }
 
 impl AddAssign for Utilidad {
-    fn add_assign(&mut self, o: Self) {
-        self.ventas_netas += o.ventas_netas;
-        self.abonos_retenidos += o.abonos_retenidos;
-        self.otros_ingresos += o.otros_ingresos;
-        self.ingresos += o.ingresos;
-        self.remuneraciones += o.remuneraciones;
-        self.costos += o.costos;
-        self.utilidad += o.utilidad;
+    fn add_assign(&mut self, otra: Self) {
+        self.ventas_netas += otra.ventas_netas;
+        self.abonos_retenidos += otra.abonos_retenidos;
+        self.otros_ingresos += otra.otros_ingresos;
+        self.ingresos += otra.ingresos;
+        self.remuneraciones += otra.remuneraciones;
+        self.costos += otra.costos;
+        self.utilidad += otra.utilidad;
     }
 }
 
@@ -113,10 +114,13 @@ pub fn dash_utilidad(
         Ok(())
     };
 
+    // El descuento es uno por venta: se resta una vez del bruto de sus ítems.
     sumar(
         &format!(
-            "SELECT fecha, SUM(bruto) - descuento FROM v_venta_item
-             WHERE {RANGO} GROUP BY venta_id"
+            "SELECT fecha, SUM(neto) FROM (
+                 SELECT fecha, SUM(bruto) - descuento AS neto FROM v_venta_item
+                 WHERE {RANGO} GROUP BY venta_id, fecha, descuento
+             ) GROUP BY fecha"
         ),
         |u| &mut u.ventas_netas,
     )?;
@@ -134,26 +138,20 @@ pub fn dash_utilidad(
         &format!("SELECT fecha, SUM(monto) FROM costo WHERE {RANGO} GROUP BY fecha"),
         |u| &mut u.costos,
     )?;
-    // RN-27: el dueño no cobra comisión ni recibe bonos.
-    sumar(
-        &format!(
-            "SELECT fecha, SUM(c.total) FROM v_comision_detalle c
-             JOIN personal p ON p.id = c.guia_id
-             WHERE p.es_dueno = 0 AND {RANGO} GROUP BY fecha"
-        ),
-        |u| &mut u.remuneraciones,
-    )?;
     sumar(
         &format!("SELECT fecha, SUM(monto) FROM dia_trabajado WHERE {RANGO} GROUP BY fecha"),
         |u| &mut u.remuneraciones,
     )?;
     sumar(
         &format!(
-            "SELECT fecha, SUM(monto) FROM bono b JOIN personal p ON p.id = b.personal_id
-             WHERE p.es_dueno = 0 AND {RANGO} GROUP BY fecha"
+            "SELECT fecha, SUM(monto) FROM bono b {} WHERE {RANGO} GROUP BY fecha",
+            super::sin_dueno("b.personal_id")
         ),
         |u| &mut u.remuneraciones,
     )?;
+    for ((dia, _), total) in comisiones_por_dia_y_servicio(conn, desde, hasta)? {
+        por_dia.entry(dia).or_default().remuneraciones += total;
+    }
 
     let mut buckets: BTreeMap<String, Utilidad> =
         claves_del_rango(desde, hasta, periodo, por_dia.keys().copied())
@@ -162,7 +160,7 @@ pub fn dash_utilidad(
             .collect();
     let mut total = Utilidad::default();
     for (dia, cifras) in por_dia {
-        let cifras = cifras.cerrar();
+        let cifras = cifras.con_ingresos_y_utilidad();
         *buckets.entry(periodo.clave(dia)).or_default() += cifras;
         total += cifras;
     }
@@ -180,7 +178,7 @@ pub fn dash_utilidad(
 // Reportes por servicio: ventas (RF-27) y margen (RF-32).
 // ---------------------------------------------------------------------------
 
-/// Personas atendidas y monto neto de un servicio.
+/// Personas que bucearon y monto neto de un servicio.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct VentasServicio {
     /// Personas que bucearon (sin inasistencias).
@@ -262,32 +260,43 @@ pub fn dash_margen_servicio(
     servicio_ids: &[i64],
 ) -> AppResult<DashMargenServicio> {
     fecha::rango(desde, hasta)?;
-    let mut hechos: BTreeMap<(NaiveDate, i64), MargenServicio> = BTreeMap::new();
+    let mut por_dia_y_servicio: BTreeMap<(NaiveDate, i64), MargenServicio> = BTreeMap::new();
     for (clave, v) in ventas_por_dia_y_servicio(conn, desde, hasta)? {
-        hechos.entry(clave).or_default().neto += v.neto;
+        por_dia_y_servicio.entry(clave).or_default().neto += v.neto;
     }
-    // RN-27: el dueño no cobra comisión.
-    let mut stmt = conn.prepare(&format!(
-        "SELECT fecha, servicio_id, SUM(c.total) FROM v_comision_detalle c
-         JOIN personal p ON p.id = c.guia_id
-         WHERE p.es_dueno = 0 AND {RANGO} GROUP BY fecha, servicio_id"
-    ))?;
-    let comisiones = stmt
-        .query_map(rusqlite::params![desde, hasta], |r| {
-            Ok((
-                r.get::<_, NaiveDate>(0)?,
-                r.get::<_, i64>(1)?,
-                r.get::<_, i64>(2)?,
-            ))
-        })?
-        .collect::<Result<Vec<_>, _>>()?;
-    for (dia, servicio_id, total) in comisiones {
-        hechos.entry((dia, servicio_id)).or_default().comisiones += total;
+    for (clave, total) in comisiones_por_dia_y_servicio(conn, desde, hasta)? {
+        por_dia_y_servicio.entry(clave).or_default().comisiones += total;
     }
-    for m in hechos.values_mut() {
+    for m in por_dia_y_servicio.values_mut() {
         m.margen = m.neto - m.comisiones;
     }
-    agrupar_por_servicio(conn, desde, hasta, periodo, servicio_ids, hechos)
+    agrupar_por_servicio(
+        conn,
+        desde,
+        hasta,
+        periodo,
+        servicio_ids,
+        por_dia_y_servicio,
+    )
+}
+
+/// Comisiones por día de la asignación y servicio; el dueño no cobra (RN-27).
+fn comisiones_por_dia_y_servicio(
+    conn: &Connection,
+    desde: Option<NaiveDate>,
+    hasta: Option<NaiveDate>,
+) -> AppResult<Vec<((NaiveDate, i64), i64)>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT fecha, servicio_id, SUM(c.total) FROM v_comision_detalle c {}
+         WHERE {RANGO} GROUP BY fecha, servicio_id",
+        super::sin_dueno("c.guia_id")
+    ))?;
+    let filas = stmt
+        .query_map(rusqlite::params![desde, hasta], |r| {
+            Ok(((r.get(0)?, r.get(1)?), r.get(2)?))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(filas)
 }
 
 /// Ventas por servicio entre `desde` y `hasta` (inclusive): personas que
@@ -302,8 +311,15 @@ pub fn dash_ventas_por_servicio(
     servicio_ids: &[i64],
 ) -> AppResult<DashVentasPorServicio> {
     fecha::rango(desde, hasta)?;
-    let hechos = ventas_por_dia_y_servicio(conn, desde, hasta)?;
-    agrupar_por_servicio(conn, desde, hasta, periodo, servicio_ids, hechos)
+    let por_dia_y_servicio = ventas_por_dia_y_servicio(conn, desde, hasta)?;
+    agrupar_por_servicio(
+        conn,
+        desde,
+        hasta,
+        periodo,
+        servicio_ids,
+        por_dia_y_servicio,
+    )
 }
 
 /// Personas que bucearon y neto por día y servicio, con el descuento de cada
@@ -338,18 +354,20 @@ fn ventas_por_dia_y_servicio(
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
-    let mut hechos: BTreeMap<(NaiveDate, i64), VentasServicio> = BTreeMap::new();
+    let mut por_dia_y_servicio: BTreeMap<(NaiveDate, i64), VentasServicio> = BTreeMap::new();
     for venta in items.chunk_by(|a, b| a.venta_id == b.venta_id) {
         let brutos: Vec<i64> = venta.iter().map(|i| i.bruto).collect();
         let partes = repartir_descuento(&brutos, venta[0].descuento);
         for (item, parte) in venta.iter().zip(partes) {
-            *hechos.entry((item.fecha, item.servicio_id)).or_default() += VentasServicio {
+            *por_dia_y_servicio
+                .entry((item.fecha, item.servicio_id))
+                .or_default() += VentasServicio {
                 personas: item.bucearon,
                 neto: item.bruto - parte,
             };
         }
     }
-    Ok(hechos)
+    Ok(por_dia_y_servicio)
 }
 
 /// Arma el reporte por servicio a partir de las cifras por día y servicio:
@@ -361,14 +379,14 @@ fn agrupar_por_servicio<C: Copy + Default + AddAssign>(
     hasta: Option<NaiveDate>,
     periodo: Periodo,
     servicio_ids: &[i64],
-    mut hechos: BTreeMap<(NaiveDate, i64), C>,
+    mut por_dia_y_servicio: BTreeMap<(NaiveDate, i64), C>,
 ) -> AppResult<DashPorServicio<C>> {
     if !servicio_ids.is_empty() {
-        hechos.retain(|(_, s), _| servicio_ids.contains(s));
+        por_dia_y_servicio.retain(|(_, s), _| servicio_ids.contains(s));
     }
 
     let mut totales: BTreeMap<i64, C> = BTreeMap::new();
-    for (&(_, s), &c) in &hechos {
+    for (&(_, s), &c) in &por_dia_y_servicio {
         *totales.entry(s).or_default() += c;
     }
     let mut stmt = conn.prepare("SELECT nombre FROM servicio WHERE id = ?1")?;
@@ -404,13 +422,17 @@ fn agrupar_por_servicio<C: Copy + Default + AddAssign>(
             .collect(),
         cifras: C::default(),
     };
-    let mut buckets: BTreeMap<String, PeriodoPorServicio<C>> =
-        claves_del_rango(desde, hasta, periodo, hechos.keys().map(|&(d, _)| d))
-            .into_iter()
-            .map(|c| (c.clone(), vacio(c)))
-            .collect();
+    let mut buckets: BTreeMap<String, PeriodoPorServicio<C>> = claves_del_rango(
+        desde,
+        hasta,
+        periodo,
+        por_dia_y_servicio.keys().map(|&(d, _)| d),
+    )
+    .into_iter()
+    .map(|c| (c.clone(), vacio(c)))
+    .collect();
     let mut total = C::default();
-    for ((dia, servicio_id), cifras) in hechos {
+    for ((dia, servicio_id), cifras) in por_dia_y_servicio {
         let clave = periodo.clave(dia);
         let bucket = buckets.entry(clave.clone()).or_insert_with(|| vacio(clave));
         bucket.servicios[posicion[&servicio_id]].cifras += cifras;

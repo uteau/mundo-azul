@@ -1,6 +1,6 @@
 # 15: Comparador entre años
 
-**What to build:** En el Dashboard, el administrador elige un rango de fechas (por ejemplo, 15-12-2025 al 28-02-2026) y un año de comparación. El sistema traslada el mismo rango a ese año, conservando día y mes, y compara personas atendidas y dinero, total y por servicio, con diferencia absoluta y variación porcentual. Sirve para comparar una temporada con la de otro año.
+**What to build:** En el Dashboard, el administrador elige un rango de fechas (por ejemplo, 15-12-2025 al 28-02-2026) y un año de comparación. El sistema traslada el mismo rango a ese año, conservando día y mes, y compara personas que bucearon y dinero, total y por servicio, con diferencia absoluta y variación porcentual. Sirve para comparar una temporada con la de otro año.
 
 **Blocked by:** 14
 

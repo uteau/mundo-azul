@@ -33,12 +33,11 @@ export const dashUtilidad = (desde: FechaISO | null, hasta: FechaISO | null, per
 
 // Cualquier registro cambia las cifras: se vuelve a pedir al volver a la
 // pantalla (staleTime 0) y las mutaciones invalidan `['reportes']`.
+const useReporte = <T>(clave: string, argumentos: unknown[], pedir: () => Promise<T>) =>
+  useQuery({ queryKey: ["reportes", clave, ...argumentos], queryFn: pedir, staleTime: 0 });
+
 export const useDashUtilidad = (desde: FechaISO | null, hasta: FechaISO | null, periodo: Periodo) =>
-  useQuery({
-    queryKey: ["reportes", "utilidad", desde, hasta, periodo],
-    queryFn: () => dashUtilidad(desde, hasta, periodo),
-    staleTime: 0,
-  });
+  useReporte("utilidad", [desde, hasta, periodo], () => dashUtilidad(desde, hasta, periodo));
 
 // Reportes por servicio (RF-27, RF-32). `servicioIds` vacío = todos.
 
@@ -91,11 +90,9 @@ export const useDashVentasPorServicio = (
   periodo: Periodo,
   servicioIds: number[],
 ) =>
-  useQuery({
-    queryKey: ["reportes", "ventas_por_servicio", desde, hasta, periodo, servicioIds],
-    queryFn: () => dashVentasPorServicio(desde, hasta, periodo, servicioIds),
-    staleTime: 0,
-  });
+  useReporte("ventas_por_servicio", [desde, hasta, periodo, servicioIds], () =>
+    dashVentasPorServicio(desde, hasta, periodo, servicioIds),
+  );
 
 export const useDashMargenServicio = (
   desde: FechaISO | null,
@@ -103,8 +100,6 @@ export const useDashMargenServicio = (
   periodo: Periodo,
   servicioIds: number[],
 ) =>
-  useQuery({
-    queryKey: ["reportes", "margen_servicio", desde, hasta, periodo, servicioIds],
-    queryFn: () => dashMargenServicio(desde, hasta, periodo, servicioIds),
-    staleTime: 0,
-  });
+  useReporte("margen_servicio", [desde, hasta, periodo, servicioIds], () =>
+    dashMargenServicio(desde, hasta, periodo, servicioIds),
+  );

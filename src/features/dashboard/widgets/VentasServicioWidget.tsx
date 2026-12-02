@@ -1,5 +1,5 @@
-// Ventas por servicio y período (RF-27): personas atendidas (las que
-// bucearon) o monto neto, con el descuento de cada venta repartido entre sus
+// Ventas por servicio y período (RF-27): personas que bucearon (sin
+// inasistencias) o monto neto, con el descuento de cada venta repartido entre sus
 // servicios, así que la suma de los servicios es el total de ventas netas.
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -7,7 +7,7 @@ import { EmptyState } from "../../../components/EmptyState";
 import { formatearMonto } from "../../../lib/format";
 import { useDashVentasPorServicio, type PeriodoPorServicio, type PorServicio, type VentasServicio } from "../api";
 import type { Filtros } from "../FiltrosBar";
-import { colorSerie, EJE, etiquetaEje, etiquetaPeriodo, montoCorto } from "./graficos";
+import { colorSerie, EJE, etiquetaPeriodo, montoCorto, porPeriodo } from "./graficos";
 
 type Medida = "personas" | "neto";
 
@@ -29,7 +29,7 @@ export function VentasServicioWidget({ filtros }: { filtros: Filtros }) {
     <section className="mb-8 rounded-lg border border-slate-200 bg-white p-4">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold text-slate-700">
-          Ventas por servicio {periodo === "dia" ? "por día" : "por mes"}
+          Ventas por servicio {porPeriodo(periodo)}
         </h2>
         <div className="flex items-center gap-2">
           <div className="flex overflow-hidden rounded-md border border-slate-300 text-sm">
@@ -77,7 +77,6 @@ export function VentasServicioWidget({ filtros }: { filtros: Filtros }) {
               periodos={consulta.data.periodos}
               servicios={consulta.data.servicios}
               medida={medida}
-              etiqueta={etiquetaEje(periodo)}
             />
           )}
         </>
@@ -114,12 +113,10 @@ function Grafico({
   periodos,
   servicios,
   medida,
-  etiqueta,
 }: {
   periodos: PeriodoPorServicio<VentasServicio>[];
   servicios: PorServicio<VentasServicio>[];
   medida: Medida;
-  etiqueta: (p: string) => string;
 }) {
   // Una fila por bucket, una columna por servicio (`s<id>`).
   const datos = periodos.map((p) => ({
@@ -131,7 +128,7 @@ function Grafico({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={datos} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
           <CartesianGrid vertical={false} stroke="#e2e8f0" />
-          <XAxis dataKey="periodo" tickFormatter={etiqueta} axisLine={{ stroke: "#cbd5e1" }} {...EJE} />
+          <XAxis dataKey="periodo" tickFormatter={etiquetaPeriodo} axisLine={{ stroke: "#cbd5e1" }} {...EJE} />
           <YAxis
             tickFormatter={medida === "neto" ? montoCorto : (v: number) => v.toLocaleString("es-CL")}
             allowDecimals={false}

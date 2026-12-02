@@ -260,7 +260,7 @@ fn los_totales_a_mano_son_consistentes_entre_si() {
     }
     assert_eq!(
         suma(&mut SERVICIOS.iter().map(|s| s.personas)),
-        PERSONAS_ATENDIDAS
+        PERSONAS_QUE_BUCEARON
     );
     assert_eq!(
         suma(&mut SERVICIOS.iter().map(|s| s.inasistencias)),

@@ -67,7 +67,7 @@ pub fn calcular(items: &[ItemCalculo], descuento: i64) -> Montos {
 /// de las partes es exactamente `descuento`.
 ///
 /// Con Σ bruto 0 la venta no tiene descuento (RN-12) y todas las partes son 0.
-pub fn repartir_descuento(brutos: &[i64], descuento: i64) -> Vec<i64> {
+pub(crate) fn repartir_descuento(brutos: &[i64], descuento: i64) -> Vec<i64> {
     let total: i128 = brutos.iter().map(|&b| i128::from(b)).sum();
     if total == 0 {
         return vec![0; brutos.len()];

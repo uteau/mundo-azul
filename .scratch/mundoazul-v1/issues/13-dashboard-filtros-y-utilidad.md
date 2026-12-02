@@ -4,9 +4,17 @@
 
 **Blocked by:** 12
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Ingresos = ventas netas + abonos retenidos + otros ingresos; utilidad = ingresos − remuneraciones − costos.
-- [ ] Los períodos sin datos aparecen como buckets vacíos en el gráfico.
-- [ ] El reporte de utilidad coincide con los totales del dataset de referencia.
-- [ ] La barra de filtros es reutilizable y admite filtros contextuales (servicio, persona, categoría).
+- [x] Ingresos = ventas netas + abonos retenidos + otros ingresos; utilidad = ingresos − remuneraciones − costos.
+- [x] Los períodos sin datos aparecen como buckets vacíos en el gráfico.
+- [x] El reporte de utilidad coincide con los totales del dataset de referencia.
+- [x] La barra de filtros es reutilizable y admite filtros contextuales (servicio, persona, categoría).
+
+## Comments
+
+- Reporte: `reports::dashboard::dash_utilidad(conn, desde?, hasta?, Periodo)` y comando `dash_utilidad`; la agrupación vive en `domain::periodo::Periodo` (`dia` / `mes`, con `clave` y `claves` para los buckets vacíos). Pruebas en `src-tauri/tests/utilidad.rs` contra el dataset de referencia.
+- Con el atajo "Todo" (sin extremos) los buckets van del primer al último hecho registrado.
+- La barra (`features/dashboard/FiltrosBar.tsx`) recibe `contextuales: [{ dimension: "servicios" | "personas" | "categorias", titulo, opciones }]` y guarda la elección en `filtros.seleccion[dimension]` (vacío = todos). El widget de utilidad no usa filtros contextuales; los tickets 14 y siguientes los pasan.
+- El rango personalizado es el que no coincide con ningún atajo: se edita en los campos Desde/Hasta y la barra lo indica.
+- La pantalla no se ha verificado a mano en la app de escritorio: falta que el administrador la revise.

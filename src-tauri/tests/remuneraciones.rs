@@ -235,3 +235,21 @@ fn un_rango_invertido_se_rechaza() {
     let r = remuneraciones::remuneraciones_guias(&conn, Some(f("2026-03-31")), Some(f("2026-03-01")));
     assert_eq!(r.unwrap_err().code(), "validacion");
 }
+
+#[test]
+fn un_bono_antiguo_del_dueno_no_suma_a_su_remuneracion() {
+    let conn = comun::base();
+    let dueno = persona(&conn, "Dueño", Rol::Guia, true);
+    // El servicio impide crear bonos del dueño (RN-27); aquí se simula un dato inconsistente.
+    conn.execute(
+        "INSERT INTO bono (personal_id, fecha, monto) VALUES (?1, '2026-03-05', 5000)",
+        [dueno],
+    )
+    .unwrap();
+
+    let (desde, hasta) = rango_marzo();
+    let r = remuneraciones::remuneraciones_guias(&conn, desde, hasta).unwrap();
+
+    assert_eq!(r.total, 0);
+    assert!(r.guias.iter().all(|g| g.total == 0));
+}

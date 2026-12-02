@@ -136,7 +136,7 @@ pub fn remuneraciones_guias(
     let mut stmt = conn.prepare(
         "SELECT b.personal_id, p.nombre, p.es_dueno, b.fecha, SUM(b.monto)
          FROM bono b JOIN personal p ON p.id = b.personal_id
-         WHERE p.rol = 'guia'
+         WHERE p.rol = 'guia' AND p.es_dueno = 0 -- RN-27: el dueño no recibe bonos
            AND (?1 IS NULL OR b.fecha >= ?1) AND (?2 IS NULL OR b.fecha <= ?2)
          GROUP BY b.personal_id, b.fecha",
     )?;

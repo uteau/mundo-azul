@@ -15,7 +15,8 @@ import {
   YAxis,
 } from "recharts";
 import { EmptyState } from "../../../components/EmptyState";
-import { formatearFecha, formatearMonto } from "../../../lib/format";
+import { formatearMonto } from "../../../lib/format";
+import { etiquetaPeriodo, montoCorto } from "./graficos";
 import { useDashUtilidad, type Periodo, type Utilidad, type UtilidadPeriodo } from "../api";
 import type { Filtros } from "../FiltrosBar";
 
@@ -28,21 +29,6 @@ const SERIES: { clave: keyof Utilidad; titulo: string; color: string; pila: "ing
   { clave: "costos", titulo: "Costos", color: "#ee7fac", pila: "egresos" },
 ];
 const COLOR_UTILIDAD = "#1e293b"; // slate-800: tinta de texto, no un color de serie
-
-/** `2026-03-05` → `05-03-2026`; `2026-03` → `03-2026`. */
-export function etiquetaPeriodo(periodo: string): string {
-  if (periodo.length === 10) return formatearFecha(periodo);
-  const [a, m] = periodo.split("-");
-  return `${m}-${a}`;
-}
-
-/** Eje compacto: `1.337.500` → `$ 1,3 M`, `45.000` → `$ 45 mil`. */
-function montoCorto(v: number): string {
-  const abs = Math.abs(v);
-  if (abs >= 1_000_000) return `${v < 0 ? "-" : ""}$ ${(abs / 1_000_000).toLocaleString("es-CL", { maximumFractionDigits: 1 })} M`;
-  if (abs >= 1_000) return `${v < 0 ? "-" : ""}$ ${Math.round(abs / 1_000)} mil`;
-  return formatearMonto(v);
-}
 
 export function UtilidadWidget({ filtros }: { filtros: Filtros }) {
   const { rango, periodo } = filtros;

@@ -133,13 +133,14 @@ pub fn remuneraciones_guias(
         d.servicios.push(servicio);
     }
 
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare(&format!(
         "SELECT b.personal_id, p.nombre, p.es_dueno, b.fecha, SUM(b.monto)
-         FROM bono b JOIN personal p ON p.id = b.personal_id
-         WHERE p.rol = 'guia' AND p.es_dueno = 0 -- RN-27: el dueño no recibe bonos
+         FROM bono b {}
+         WHERE p.rol = 'guia'
            AND (?1 IS NULL OR b.fecha >= ?1) AND (?2 IS NULL OR b.fecha <= ?2)
          GROUP BY b.personal_id, b.fecha",
-    )?;
+        super::sin_dueno("b.personal_id")
+    ))?;
     let bonos = stmt
         .query_map(rusqlite::params![desde, hasta], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get::<_, i64>(4)?))

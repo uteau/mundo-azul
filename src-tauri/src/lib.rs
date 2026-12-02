@@ -97,6 +97,7 @@ pub fn run() {
             // reportes
             commands::reportes::remuneraciones_guias,
             commands::reportes::remuneraciones_trabajadores,
+            commands::reportes::dash_utilidad,
             // respaldo
             commands::respaldo::respaldo_config_obtener,
             commands::respaldo::respaldo_config_guardar,

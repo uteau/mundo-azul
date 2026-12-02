@@ -13,7 +13,7 @@
 
 ## Comments
 
-- API: `dash_ventas_por_servicio(desde?, hasta?, periodo, servicio_ids?)` y `dash_margen_servicio(desde?, hasta?, periodo, servicio_ids?)` (docs/02-diseno.md §5). Ambos aceptan el filtro de servicio; `servicio_ids` ausente o vacío = todos.
+- API: `dash_ventas_por_servicio(desde?, hasta?, periodo, servicio_ids?)` y `dash_margen_servicio(desde?, hasta?, periodo, servicio_ids?)` (docs/02-diseno.md §4). Ambos aceptan el filtro de servicio; `servicio_ids` ausente o vacío = todos.
 - Empate de restos en el reparto: el peso va al ítem que viene primero en la venta (documentado en docs/02-diseno.md).
 - Los servicios del reporte son los que tienen ventas o comisiones en el rango (un servicio con asignaciones y sin ventas aparece con margen negativo); cada bucket los repite en 0 si no tienen cifras.
 - El frontend compila (`npm run typecheck`, `npm run build`); falta la verificación a mano en la app.

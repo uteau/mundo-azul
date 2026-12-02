@@ -1,5 +1,5 @@
-// Ventas por servicio y período (RF-27): personas atendidas (las que
-// bucearon) o monto neto, con el descuento de cada venta repartido entre sus
+// Ventas por servicio y período (RF-27): personas que bucearon (sin
+// inasistencias) o monto neto, con el descuento de cada venta repartido entre sus
 // servicios, así que la suma de los servicios es el total de ventas netas.
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";

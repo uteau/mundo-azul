@@ -1,4 +1,4 @@
-//! Dashboard: ventas por servicio en personas atendidas y monto neto, por día
+//! Dashboard: ventas por servicio en personas que bucearon y monto neto, por día
 //! o mes (ticket 14, RF-27, RN-16), verificadas contra el dataset de
 //! referencia.
 
@@ -22,7 +22,7 @@ fn mensual(conn: &rusqlite::Connection, servicio_ids: &[i64]) -> DashVentasPorSe
 }
 
 #[test]
-fn personas_atendidas_y_neto_por_servicio_coinciden_con_el_calculo_a_mano() {
+fn personas_que_bucearon_y_neto_por_servicio_coinciden_con_el_calculo_a_mano() {
     let mut conn = comun::base();
     referencia::cargar(&mut conn);
 

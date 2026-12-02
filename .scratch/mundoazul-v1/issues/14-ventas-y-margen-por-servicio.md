@@ -1,12 +1,12 @@
 # 14: Ventas y margen por servicio
 
-**What to build:** En el Dashboard, el administrador ve ventas por servicio en personas atendidas y en monto neto, por día o mes, y el margen por servicio (ventas netas del servicio menos comisiones de ese servicio). El descuento de cada venta se reparte entre sus ítems en proporción al bruto, por mayor resto, de modo que la suma por servicio es exactamente el neto. El abono retenido no entra en el margen.
+**What to build:** En el Dashboard, el administrador ve ventas por servicio en personas que bucearon y en monto neto, por día o mes, y el margen por servicio (ventas netas del servicio menos comisiones de ese servicio). El descuento de cada venta se reparte entre sus ítems en proporción al bruto, por mayor resto, de modo que la suma por servicio es exactamente el neto. El abono retenido no entra en el margen.
 
 **Blocked by:** 13
 
 **Status:** done
 
-- [x] Personas atendidas = personas que bucearon (sin inasistencias).
+- [x] Las personas de las ventas por servicio son las que bucearon (sin inasistencias).
 - [x] Pruebas del reparto: la suma siempre es el descuento; bruto 0; un solo ítem; empates de resto.
 - [x] La suma de ventas netas por servicio es igual al total de ventas netas del período.
 - [x] El margen por servicio coincide con el dataset de referencia; el dueño aporta comisión 0.

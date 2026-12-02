@@ -376,7 +376,7 @@ Barra lateral: **Dashboard** · **Día** · Ventas · Costos · Otros ingresos �
 
 - `FiltrosBar` global: rango con atajos, período (diario / mensual) y filtros contextuales.
 - Widgets:
-  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas atendidas.
+  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas que bucearon.
   - Utilidad: ingresos (ventas netas, abonos retenidos, otros ingresos) vs remuneraciones vs costos, con línea de utilidad.
   - Ventas por servicio y período (alternar personas / dinero).
   - Margen por servicio.

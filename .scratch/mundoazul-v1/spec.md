@@ -50,7 +50,7 @@ El sistema calcula las remuneraciones con los precios, comisiones y sueldos vige
 19. Como administrador, quiero que el precio unitario se proponga desde el precio vigente a la fecha de la actividad, para no buscarlo a mano.
 20. Como administrador, quiero que si cambio la fecha antes de guardar se recalculen los precios, para no guardar un precio de otra vigencia.
 21. Como administrador, quiero que el precio de una venta guardada no cambie aunque después cambie el catálogo, para que las cifras históricas sean estables.
-22. Como administrador, quiero indicar cuántas personas de cada servicio no se presentaron, para que no cuenten como atendidas ni generen comisión.
+22. Como administrador, quiero indicar cuántas personas de cada servicio no se presentaron, para que no cuenten entre las que bucearon ni generen comisión.
 23. Como administrador, quiero que al ingresar inasistencias se proponga un abono retenido del 50 % de lo que pagaban esas personas, y poder editarlo, para registrar lo que efectivamente se quedó la escuela.
 24. Como administrador, quiero registrar una venta en que nadie se presentó como una venta con todas sus personas inasistentes, para conservar el abono retenido como ingreso.
 25. Como administrador, quiero registrar una cancelación anticipada solo cuando la escuela se quedó con el abono, en la fecha reservada, y no registrar nada si se devolvió.
@@ -96,7 +96,7 @@ El sistema calcula las remuneraciones con los precios, comisiones y sueldos vige
 
 ### Dashboard
 
-56. Como administrador, quiero ver ventas por servicio en personas atendidas y en monto neto, agrupadas por día o mes, para saber qué se vende.
+56. Como administrador, quiero ver ventas por servicio en personas que bucearon y en monto neto, agrupadas por día o mes, para saber qué se vende.
 57. Como administrador, quiero que el descuento de una venta se reparta entre sus servicios proporcionalmente, de modo que la suma por servicio sea exactamente el neto cobrado.
 58. Como administrador, quiero comparar el mismo rango de fechas en dos años distintos, en personas y en dinero, total y por servicio, con diferencia absoluta y porcentual respecto del año de comparación, para comparar una temporada con la de otro año.
 59. Como administrador, quiero ver el margen por servicio (ventas netas menos comisiones), para saber qué servicios convienen.

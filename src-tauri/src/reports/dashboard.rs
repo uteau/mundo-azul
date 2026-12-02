@@ -178,7 +178,7 @@ pub fn dash_utilidad(
 // Reportes por servicio: ventas (RF-27) y margen (RF-32).
 // ---------------------------------------------------------------------------
 
-/// Personas atendidas y monto neto de un servicio.
+/// Personas que bucearon y monto neto de un servicio.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize)]
 pub struct VentasServicio {
     /// Personas que bucearon (sin inasistencias).

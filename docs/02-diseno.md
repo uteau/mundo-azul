@@ -60,18 +60,124 @@
 
 ### 3.1 Diagrama entidad-relación
 
+```mermaid
+erDiagram
+    servicio ||--o{ precio_servicio : "tiene precios"
+    servicio ||--o{ comision : "tiene comisiones"
+    servicio ||--o{ venta_item : "se vende en"
+    servicio ||--o{ asignacion : "se asigna en"
+    venta ||--o{ venta_item : "contiene"
+    motivo_descuento |o--o{ venta : "justifica descuento"
+    personal ||--o{ asignacion : "guía (rol=guia)"
+    personal ||--o{ sueldo_trabajador : "trabajador"
+    personal ||--o{ dia_trabajado : "trabajador"
+    personal ||--o{ bono : "recibe"
+    categoria_costo ||--o{ costo : "clasifica"
+    categoria_otro_ingreso ||--o{ otro_ingreso : "clasifica"
+
+    servicio {
+        int id PK
+        text nombre UK
+        int activo
+    }
+    precio_servicio {
+        int id PK
+        int servicio_id FK
+        text vigente_desde
+        int precio
+    }
+    comision {
+        int id PK
+        int servicio_id FK
+        text vigente_desde
+        int monto
+    }
+    personal {
+        int id PK
+        text nombre
+        text rol "guia | trabajador"
+        int es_dueno
+        int activo
+    }
+    sueldo_trabajador {
+        int id PK
+        int personal_id FK
+        text vigente_desde
+        int monto_diario
+    }
+    dia_trabajado {
+        int id PK
+        int personal_id FK
+        text fecha
+        int monto
+    }
+    bono {
+        int id PK
+        int personal_id FK
+        text fecha
+        int monto
+        text nota
+    }
+    motivo_descuento {
+        int id PK
+        text nombre UK
+        int activo
+    }
+    venta {
+        int id PK
+        text fecha
+        int descuento
+        int motivo_descuento_id FK
+        text nota
+    }
+    venta_item {
+        int id PK
+        int venta_id FK
+        int servicio_id FK
+        int cantidad
+        int precio_unitario
+        int inasistencias
+        int abono_retenido
+    }
+    asignacion {
+        int id PK
+        text fecha
+        int guia_id FK
+        int servicio_id FK
+        int cantidad
+        int comision
+    }
+    categoria_costo {
+        int id PK
+        text nombre UK
+        int fija
+        int activa
+    }
+    costo {
+        int id PK
+        text fecha
+        int categoria_id FK
+        int monto
+        text descripcion
+    }
+    categoria_otro_ingreso {
+        int id PK
+        text nombre UK
+        int activa
+    }
+    otro_ingreso {
+        int id PK
+        text fecha
+        int categoria_id FK
+        int monto
+    }
+    configuracion {
+        text clave PK
+        text valor
+    }
 ```
-servicio 1──* precio_servicio
-servicio 1──* comision
-servicio 1──* venta_item *──1 venta *──0..1 motivo_descuento
-servicio 1──* asignacion *──1 personal(rol=guia)
-personal(rol=trabajador) 1──* sueldo_trabajador
-personal(rol=trabajador) 1──* dia_trabajado
-personal 1──* bono
-categoria_costo 1──* costo
-categoria_otro_ingreso 1──* otro_ingreso
-configuracion (clave/valor)
-```
+
+Claves únicas compuestas (no visibles en el diagrama): `precio_servicio` y `comision` (`servicio_id`, `vigente_desde`), `sueldo_trabajador` (`personal_id`, `vigente_desde`), `dia_trabajado` (`personal_id`, `fecha`), `venta_item` (`venta_id`, `servicio_id`) y `asignacion` (`fecha`, `guia_id`, `servicio_id`). `asignacion` no referencia ventas (ADR-0001) y `configuracion` no se relaciona con ninguna tabla.
 
 ### 3.2 Esquema (migración inicial)
 

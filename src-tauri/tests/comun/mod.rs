@@ -3,6 +3,8 @@
 //! Cada archivo en `tests/` declara `mod comun;` y usa estas utilidades.
 #![allow(dead_code)]
 
+pub mod referencia;
+
 use chrono::NaiveDate;
 use rusqlite::Connection;
 

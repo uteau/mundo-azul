@@ -244,7 +244,7 @@ ingreso         = neto + abonos
 abono_propuesto(item) = round_half_up(inasistencias × precio_unitario × 0,5)
 ```
 
-**Reparto del descuento por servicio** (`domain::venta::repartir_descuento`, RN-16): proporcional al bruto de cada ítem, redondeado por **mayor resto** para que la suma sea exactamente `descuento`. Si el bruto es 0, el descuento es 0 (RN-12).
+**Reparto del descuento por servicio** (`domain::venta::repartir_descuento`, RN-16): proporcional al bruto de cada ítem, redondeado por **mayor resto** para que la suma sea exactamente `descuento`: cada ítem recibe la parte entera y los pesos que faltan van, de a uno, a los de mayor resto; con restos iguales, al ítem que viene primero en la venta. Si el bruto es 0, el descuento es 0 (RN-12).
 
 **Valor vigente a una fecha** (precios, comisiones y sueldos):
 
@@ -297,7 +297,7 @@ SELECT servicio_id, SUM(vendidas) AS bucearon, SUM(asignadas) AS asignadas FROM 
 ) GROUP BY servicio_id HAVING SUM(vendidas) <> SUM(asignadas);
 ```
 
-**Agrupación por período** (RF-27): diario `fecha`, mensual `substr(fecha,1,7)`.
+**Agrupación por período** (RF-27): diario `fecha`, mensual `substr(fecha,1,7)`. Los reportes del dashboard devuelven un bucket por cada día o mes del rango, aunque no tenga datos (cifras en 0), para que los gráficos muestren los huecos; un mes cortado por el rango solo suma los días dentro del rango.
 
 **Comparación entre años** (RF-28): el rango A es el elegido; el rango B es A trasladado de modo que su inicio caiga en el año de comparación (mismo día y mes; ambos extremos se trasladan la misma cantidad de años, así que un rango que cruza el cambio de año se traslada completo; 29-02 → 28-02 en años no bisiestos). El año de comparación puede ser anterior o posterior. Se ejecuta la misma consulta por servicio para A y B; Rust combina por `servicio_id` (un servicio ausente en un rango aparece con 0) y calcula `diferencia = A − B` y `variacion_pct = (A − B) / B` (nulo, "sin base", si B = 0).
 
@@ -313,7 +313,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 | dia | `dia_obtener(fecha)` → `{ fecha, ventas, asignaciones, cuadre, dias_trabajados, trabajadores, bonos }` (`trabajadores`: los activos con `monto_propuesto` = sueldo vigente a la fecha, o `null` si no tienen; `cuadre`: un renglón por servicio con ventas o asignaciones, `{ bucearon, asignadas, diferencia = asignadas − bucearon }`; reemplaza a `bucearon_por_servicio` y `descuadres`, que son los renglones con diferencia ≠ 0), `asignaciones_guardar(fecha, [{guia_id, servicio_id, cantidad}])` (reemplaza las del día en una transacción; devuelve el cuadre como aviso), `dias_descuadrados(desde, hasta)` → `[{ fecha, servicios }]` |
 | costos | `categorias_costo_listar`, `categoria_costo_guardar`, `categoria_costo_set_activa`, `categoria_costo_eliminar`, `costos_listar(filtros)`, `costo_guardar`, `costo_eliminar` |
 | otros_ingresos | `categorias_otro_ingreso_listar`, `categoria_otro_ingreso_guardar`, `categoria_otro_ingreso_set_activa`, `categoria_otro_ingreso_eliminar`, `otros_ingresos_listar(filtros)`, `otro_ingreso_guardar`, `otro_ingreso_eliminar` |
-| reportes | `remuneraciones_guias(rango)`, `remuneraciones_trabajadores(rango)`, `dash_ventas_por_servicio(rango, periodo, servicio_ids?)`, `dash_comparacion(rango, anio_comparacion)`, `dash_ganancias_personal(rango, periodo)`, `dash_costos(rango, periodo, categoria_ids?)`, `dash_otros_ingresos(rango, periodo)`, `dash_utilidad(rango, periodo)`, `dash_margen_servicio(rango, periodo)`, `dash_inasistencias(rango, periodo)`, `dash_descuentos(rango, periodo)` |
+| reportes | `remuneraciones_guias(desde?, hasta?)` → `{ guias: [{ guia_id, nombre, es_dueno, dias: [{ fecha, servicios: [{ servicio_nombre, personas, comision, subtotal }], comisiones, bonos, total }], comisiones, bonos, total }], total }` (el dueño aparece con 0 y sin bonos, RN-27), `remuneraciones_trabajadores(desde?, hasta?)` → `{ trabajadores: [{ personal_id, nombre, dias: [{ fecha, sueldo, bonos, total }], sueldos, bonos, total }], total }` (el total general de la pantalla suma ambos `total`), `dash_ventas_por_servicio(desde?, hasta?, periodo, servicio_ids?)` → `{ periodos: [{ periodo, servicios: [{ servicio_id, nombre, personas, neto }], personas, neto }], servicios: [{ servicio_id, nombre, personas, neto }], total: { personas, neto } }` (`personas` son las que bucearon; `neto` lleva el descuento repartido por mayor resto, así que la suma por servicio es el total de ventas netas; `servicios` trae los totales del rango ordenados por nombre, solo de los servicios con cifras, y cada bucket repite esos servicios en el mismo orden, en 0 si no tienen cifras; `servicio_ids` ausente o vacío = todos; buckets y extremos como en `dash_utilidad`), `dash_comparacion(rango, anio_comparacion)`, `dash_ganancias_personal(rango, periodo)`, `dash_costos(rango, periodo, categoria_ids?)`, `dash_otros_ingresos(rango, periodo)`, `dash_utilidad(desde?, hasta?, periodo)` → `{ periodos: [{ periodo, ventas_netas, abonos_retenidos, otros_ingresos, ingresos, remuneraciones, costos, utilidad }], total: { … las mismas cifras } }` (`periodo` es `"dia"` o `"mes"`; la clave del bucket es `aaaa-mm-dd` o `aaaa-mm`; vienen todos los buckets del rango, también los vacíos en 0; un extremo ausente se toma del primer o último hecho registrado), `dash_margen_servicio(desde?, hasta?, periodo, servicio_ids?)` → la misma forma con `{ neto, comisiones, margen }` por servicio, bucket y total (`margen = neto − comisiones`; la comisión se imputa por la fecha de la asignación y el dueño aporta 0; el abono retenido no entra), `dash_inasistencias(rango, periodo)`, `dash_descuentos(rango, periodo)` |
 | respaldo | `respaldo_config_obtener`, `respaldo_config_guardar(carpeta, max_versiones)`, `respaldo_ejecutar` → `{ archivo, fecha }`, `respaldo_estado` |
 
 ## 5. Respaldo
@@ -328,7 +328,7 @@ Todos devuelven `Result<T, AppError>`. Los tipos de cada área se espejan junto 
 ## 5.1 Datos iniciales y datos históricos
 
 - **Datos iniciales** (D-14, requerimientos D-20): un archivo de datos (servicios con vigencias, personal con sueldos, categorías y motivos) se embebe al compilar el instalador. Al iniciar, si la base no existía, se aplican las migraciones y luego se carga el archivo con las funciones de servicio, en una transacción que también escribe la marca `datos_iniciales.cargados` en `configuracion`. Si la base existe sin la marca y sin ningún registro (la creación se cortó entre las migraciones y la carga), se carga en esa apertura. Una base con la marca o con registros nunca la vuelve a cargar. El archivo real está en `.gitignore`; el repositorio tiene un ejemplo ficticio que usan las pruebas y el desarrollo. Ambos viven en `src-tauri/datos/` (formato en su `README.md`): `build.rs` embebe el real si existe; si no, el ejemplo en desarrollo, y una compilación de release se detiene, para que el instalador nunca lleve datos ficticios. Si la carga falla, se borra la base recién creada y la app no inicia, con el error que nombra el elemento a corregir.
-- **Datos históricos** (requerimientos D-21): un conversor de un solo uso, fuera de la aplicación, que escribe en una base nueva o en una copia respaldada de la base en uso, con el esquema vigente. Respeta las reglas de negocio, salvo que guarda los precios y comisiones realmente cobrados y pagados. Lo que no calce se lista para decidir. Su diseño concreto espera la muestra de datos (P-07).
+- **Datos históricos** (requerimientos D-21): un conversor de un solo uso, fuera de la aplicación, que escribe en una base nueva o en una copia respaldada de la base en uso, con el esquema vigente. Respeta las reglas de negocio, salvo que guarda los precios y comisiones realmente cobrados y pagados. Lo que no calce se lista para decidir. El origen es un Excel con totales diarios (requerimientos D-22). Cada venta del día va a un servicio inactivo "Histórico (sin desglose)". Si el ingreso no se divide exacto por los clientes, el día lleva dos ventas, a `p` y `p + 1`. Los pagos a buzos van a `costo`, en una categoría inactiva, sin asignaciones. El mapeo completo está en el ticket 23.
 
 ## 6. Frontend
 
@@ -376,7 +376,7 @@ Barra lateral: **Dashboard** · **Día** · Ventas · Costos · Otros ingresos �
 
 - `FiltrosBar` global: rango con atajos, período (diario / mensual) y filtros contextuales.
 - Widgets:
-  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas atendidas.
+  - Tarjetas KPI: ingresos, remuneraciones, costos, utilidad, personas que bucearon.
   - Utilidad: ingresos (ventas netas, abonos retenidos, otros ingresos) vs remuneraciones vs costos, con línea de utilidad.
   - Ventas por servicio y período (alternar personas / dinero).
   - Margen por servicio.

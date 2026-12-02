@@ -4,11 +4,11 @@
 
 **Blocked by:** 06, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Pago de un guía en un día = Σ (comisión guardada en la asignación × personas asignadas) + bonos.
-- [ ] El dueño tiene remuneración 0 aunque tenga asignaciones.
-- [ ] Pago de un trabajador en un día = monto del día trabajado + bonos.
-- [ ] Las inasistencias y los descuentos no afectan las comisiones.
-- [ ] Prueba con cambio de vigencia de comisión dentro del rango: las asignaciones registradas antes del cambio conservan su comisión.
-- [ ] Totales por persona y general correctos.
+- [x] Pago de un guía en un día = Σ (comisión guardada en la asignación × personas asignadas) + bonos.
+- [x] El dueño tiene remuneración 0 aunque tenga asignaciones.
+- [x] Pago de un trabajador en un día = monto del día trabajado + bonos.
+- [x] Las inasistencias y los descuentos no afectan las comisiones.
+- [x] Prueba con cambio de vigencia de comisión dentro del rango: las asignaciones registradas antes del cambio conservan su comisión.
+- [x] Totales por persona y general correctos.

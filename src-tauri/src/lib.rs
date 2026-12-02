@@ -95,6 +95,8 @@ pub fn run() {
             commands::otros_ingresos::otro_ingreso_guardar,
             commands::otros_ingresos::otro_ingreso_eliminar,
             // reportes
+            commands::reportes::remuneraciones_guias,
+            commands::reportes::remuneraciones_trabajadores,
             // respaldo
             commands::respaldo::respaldo_config_obtener,
             commands::respaldo::respaldo_config_guardar,

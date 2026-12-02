@@ -39,3 +39,72 @@ export const useDashUtilidad = (desde: FechaISO | null, hasta: FechaISO | null, 
     queryFn: () => dashUtilidad(desde, hasta, periodo),
     staleTime: 0,
   });
+
+// Reportes por servicio (RF-27, RF-32). `servicioIds` vacío = todos.
+
+/** Las cifras `C` de un servicio. */
+export type PorServicio<C> = C & { servicio_id: number; nombre: string };
+
+/** Un bucket: cada servicio del reporte (en 0 si no tiene cifras) y la suma. */
+export type PeriodoPorServicio<C> = C & { periodo: string; servicios: PorServicio<C>[] };
+
+export interface DashPorServicio<C> {
+  /** Todos los buckets del rango, también los vacíos (en 0). */
+  periodos: PeriodoPorServicio<C>[];
+  /** Totales del rango por servicio, ordenados por nombre; solo los que tienen cifras. */
+  servicios: PorServicio<C>[];
+  total: C;
+}
+
+export interface VentasServicio {
+  /** Personas que bucearon (sin inasistencias). */
+  personas: number;
+  /** Neto con el descuento de cada venta repartido entre sus ítems. */
+  neto: number;
+}
+
+export interface MargenServicio {
+  neto: number;
+  /** Comisiones de las asignaciones del servicio; el dueño aporta 0. */
+  comisiones: number;
+  /** neto − comisiones; el abono retenido no entra. */
+  margen: number;
+}
+
+export const dashVentasPorServicio = (
+  desde: FechaISO | null,
+  hasta: FechaISO | null,
+  periodo: Periodo,
+  servicioIds: number[],
+) => llamar<DashPorServicio<VentasServicio>>("dash_ventas_por_servicio", { desde, hasta, periodo, servicioIds });
+
+export const dashMargenServicio = (
+  desde: FechaISO | null,
+  hasta: FechaISO | null,
+  periodo: Periodo,
+  servicioIds: number[],
+) => llamar<DashPorServicio<MargenServicio>>("dash_margen_servicio", { desde, hasta, periodo, servicioIds });
+
+export const useDashVentasPorServicio = (
+  desde: FechaISO | null,
+  hasta: FechaISO | null,
+  periodo: Periodo,
+  servicioIds: number[],
+) =>
+  useQuery({
+    queryKey: ["reportes", "ventas_por_servicio", desde, hasta, periodo, servicioIds],
+    queryFn: () => dashVentasPorServicio(desde, hasta, periodo, servicioIds),
+    staleTime: 0,
+  });
+
+export const useDashMargenServicio = (
+  desde: FechaISO | null,
+  hasta: FechaISO | null,
+  periodo: Periodo,
+  servicioIds: number[],
+) =>
+  useQuery({
+    queryKey: ["reportes", "margen_servicio", desde, hasta, periodo, servicioIds],
+    queryFn: () => dashMargenServicio(desde, hasta, periodo, servicioIds),
+    staleTime: 0,
+  });

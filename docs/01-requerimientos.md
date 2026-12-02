@@ -292,6 +292,7 @@ Términos derivados usados en este documento:
 | D-19 | 2026-11-27 | Hay un instalador del primer hito para usar la aplicación con datos reales mientras se construyen los reportes. |
 | D-20 | 2026-11-27 | Los datos iniciales vienen dentro del instalador y se cargan una sola vez, al crear la base por primera vez; nunca al actualizar. El archivo real no se versiona; el repositorio solo tiene un ejemplo ficticio. |
 | D-21 | 2026-11-27 | Los datos históricos se cargan con una conversión única fuera de la aplicación: hacia una base nueva si llegan antes del primer uso, o hacia una copia respaldada de la base en uso si llegan después. Se importan los valores realmente cobrados y pagados, no se inventa información faltante y los datos no se versionan. |
+| D-22 | 2026-12-02 | Los datos históricos (cierra P-07) son un Excel con una fila por día de 2022 a 2025, sin desglose por servicio ni por buzo. Cada venta del día se importa con un servicio inactivo "Histórico (sin desglose)", con cantidad = clientes. Los pagos a buzos se importan como costo en una categoría inactiva "Pagos a buzos (histórico)", sin asignaciones, así que esos días quedan descuadrados y sin remuneraciones. Los costos sueltos van a sus categorías. |
 
 ### 9.2 Preguntas abiertas
 
@@ -299,7 +300,6 @@ Términos derivados usados en este documento:
 |---|---|---|
 | P-02 | Proveedor de nube para el respaldo (OneDrive o Google Drive). | Ninguno en el código. |
 | P-04 | Datos iniciales a precargar (D-03, D-20). | Bloquea el instalador del primer hito. |
-| P-07 | Volumen y formato de los datos históricos (D-21). | Bloquea la conversión de datos históricos. |
 
 ## 10. Criterios de aceptación generales
 

@@ -156,7 +156,7 @@ El sistema calcula las remuneraciones con los precios, comisiones y sueldos vige
 - **Frontend**: barra lateral con Ventas, Día, Servicios, Personal, Costos, Otros ingresos, Remuneraciones, Dashboard y Respaldo. Componentes reutilizables: editor de vigencias, selector creable, formulario de venta con ítems dinámicos y resumen en vivo, editor de asignaciones guía × servicio, cuadre por servicio y barra de filtros con atajos de rango. Los errores del backend se muestran como toast.
 - **Datos iniciales**: las categorías de costo fijas vienen en la primera migración. Los servicios, precios, comisiones, personal, sueldos, categorías y motivos que entregue el administrador (P-04) vienen en un archivo embebido en el instalador y se cargan una sola vez, cuando la base se crea; nunca al actualizar. El archivo real no se versiona; el repositorio tiene un ejemplo ficticio.
 - **Instalador del primer hito**: se entrega un instalador para usar la aplicación con datos reales (ventas, día, personal, costos, otros ingresos y respaldo) mientras se construyen los reportes.
-- **Datos históricos**: una conversión única fuera de la aplicación, hacia una base nueva si los datos llegan antes del primer uso o hacia una copia respaldada de la base en uso si llegan después. Guarda los precios y comisiones realmente cobrados y pagados, no inventa lo que falta (las ventas sin asignaciones quedan como días descuadrados) y lista lo que no calce. Su diseño espera la muestra de datos (P-07); los datos no se versionan.
+- **Datos históricos**: una conversión única fuera de la aplicación, hacia una base nueva si los datos llegan antes del primer uso o hacia una copia respaldada de la base en uso si llegan después. Guarda los precios y comisiones realmente cobrados y pagados, no inventa lo que falta (las ventas sin asignaciones quedan como días descuadrados) y lista lo que no calce. Los pagos a buzos sin detalle van como costo, y las ventas sin servicio van a un servicio histórico inactivo (D-22). Los datos no se versionan.
 
 ## Testing Decisions
 
@@ -193,7 +193,7 @@ El sistema calcula las remuneraciones con los precios, comisiones y sueldos vige
 
 ## Further Notes
 
-- Preguntas abiertas: P-02 (proveedor de nube para la carpeta de respaldo; no afecta el código), P-04 (datos iniciales; bloquea el instalador del primer hito) y P-07 (volumen y formato de los datos históricos; bloquea su conversión).
+- Preguntas abiertas: P-02 (proveedor de nube para la carpeta de respaldo; no afecta el código) y P-04 (datos iniciales; bloquea el instalador del primer hito). P-07 se cerró con D-22.
 - Usar estrictamente los términos de `GLOSSARY.md`: guía (no buzo), inasistencia (no cancelación ni no-show), asignación (no salida), costo (no gasto), otro ingreso (no utilidad).
 - La doble inmersión cuenta como un solo servicio.
 - Primer hito útil: catálogos, ventas, día con asignaciones y cuadre, días trabajados y bonos, costos, otros ingresos y respaldo, entregado con su instalador para empezar a ingresar datos reales mientras se construyen los reportes.

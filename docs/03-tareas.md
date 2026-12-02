@@ -42,7 +42,7 @@ Las pruebas usan una sola costura: las funciones de servicio en Rust sobre una b
 | 20 | [Respaldo al cerrar](../.scratch/mundoazul-v1/issues/20-respaldo-al-cerrar.md) | 19 | RF-38, RNF-09 |
 | 21 | [Entrega final y manual de uso](../.scratch/mundoazul-v1/issues/21-entrega-final-y-manual.md) | 18, 22 | RNF-01, RNF-02, criterios generales (`ready-for-human`) |
 | 22 | [Datos iniciales e instalador del primer hito](../.scratch/mundoazul-v1/issues/22-datos-iniciales-e-instalador-del-primer-hito.md) | 06, 08, 10, 20, datos de P-04 | D-19, D-20, P-04 |
-| 23 | [Conversión de datos históricos](../.scratch/mundoazul-v1/issues/23-conversion-de-datos-historicos.md) | 22, datos de P-07 | D-21, P-07 (`needs-info`) |
+| 23 | [Conversión de datos históricos](../.scratch/mundoazul-v1/issues/23-conversion-de-datos-historicos.md) | 22 | D-21, D-22 |
 
 ## Cómo avanzar
 
@@ -58,5 +58,4 @@ Un ticket terminado queda con `Status: done`.
 ## Pendiente fuera de los tickets
 
 - **P-04:** el administrador debe entregar los datos iniciales (servicios, precios, comisiones, personal, sueldos, categorías y motivos de descuento). Bloquea el instalador real del ticket 22.
-- **P-07:** volumen y formato de los datos históricos. Bloquea el ticket 23.
 - **P-02:** elegir el proveedor de nube para la carpeta de respaldo. No afecta el código.
